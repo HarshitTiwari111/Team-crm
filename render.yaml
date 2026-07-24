@@ -1,0 +1,23 @@
+# Render Blueprint — team-crm (test deploy)
+# In Render: New → Blueprint → connect this repo. It reads this file.
+# NOTE: this test setup uses an EPHEMERAL disk (data resets on each deploy) — fine for testing.
+# For persistent data, upgrade to a paid instance and add a `disk:` block mounted at /var/data,
+# then set DATA_DIR=/var/data.
+services:
+  - type: web
+    name: team-crm
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: JWT_SECRET
+        generateValue: true      # Render generates a stable random secret
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASS
+        sync: false              # set your own admin password in the Render dashboard

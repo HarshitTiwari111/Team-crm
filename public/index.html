@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Goals & Performance CRM</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#f4f5f7;--panel:#ffffff;--panel2:#f6f8fb;--line:#e5e7eb;--txt:#111827;--muted:#6b7280;
+    --accent:#4f46e5;--accent2:#6366f1;--green:#16a34a;--amber:#d97706;--red:#dc2626;--chip:#f1f3f7;
+    --sidebar:#1f2733;--sidebar-txt:#c3cad6;--radius:12px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);--sbw:230px;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+  /* layout */
+  #app{display:flex;min-height:100vh}
+  .sidebar{width:var(--sbw);background:var(--sidebar);color:var(--sidebar-txt);position:fixed;top:0;bottom:0;left:0;overflow-y:auto;display:flex;flex-direction:column}
+  .sidebar .brand{padding:20px 20px 14px;font-size:19px;font-weight:800;color:#fff;display:flex;align-items:center;gap:10px}
+  .sidebar .brand .roleBadge{font-size:10px;font-weight:700;background:#fde68a;color:#92400e;padding:2px 8px;border-radius:6px;letter-spacing:.5px}
+  nav.tabs{display:flex;flex-direction:column;padding:6px 10px;gap:2px}
+  .tab{display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:9px;cursor:pointer;color:var(--sidebar-txt);font-weight:550;font-size:13.5px;white-space:nowrap}
+  .tab:hover{background:rgba(255,255,255,.06);color:#fff}
+  .tab.active{background:var(--accent);color:#fff}
+  .tab .ic{width:18px;text-align:center;font-size:15px;flex-shrink:0}
+  .main{margin-left:var(--sbw);flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
+  .topbar label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-right:5px}
+  .spacer{flex:1}.who{font-size:12px;color:var(--muted);text-align:right;line-height:1.3}.who b{color:var(--txt)}
+  main{padding:24px;max-width:1200px;width:100%}
+  h2.sec{font-size:14px;margin:24px 0 12px;font-weight:700;color:var(--txt)}
+  /* buttons */
+  .btn{background:var(--panel);color:var(--txt);border:1px solid var(--line);padding:8px 13px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:550;transition:.15s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{filter:brightness(1.08);color:#fff}
+  .btn.ghost{background:transparent}.btn.danger{color:var(--red);border-color:#f3c9c9}.btn.danger:hover{background:#fdeaea}
+  .btn.sm{padding:4px 9px;font-size:12px}.btn.good{border-color:#bbe7c6;color:var(--green)}.btn.good:hover{background:#e7f7ec}
+  .btn.cta{padding:10px 18px;font-size:14px;font-weight:700;border-radius:10px;box-shadow:0 2px 8px rgba(79,70,229,.25)}
+  select,input,textarea{background:#fff;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none}
+  select:focus,input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  .view{display:none}.view.active{display:block}
+  .grid{display:grid;gap:14px}.cards{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .card .k{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+  .card .v{font-size:24px;font-weight:750;letter-spacing:-.5px}.card .sub{font-size:12px;color:var(--muted);margin-top:6px}
+  .bar{height:8px;border-radius:6px;background:#eceef2;margin-top:12px;overflow:hidden}.bar>span{display:block;height:100%;border-radius:6px;transition:width .4s}
+  .pill{font-size:11px;font-weight:650;padding:3px 9px;border-radius:20px}
+  .pill.g{background:#dcfce7;color:#15803d}.pill.a{background:#fef3c7;color:#b45309}
+  .pill.r{background:#fee2e2;color:#b91c1c}.pill.n{background:var(--chip);color:var(--muted)}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:13px}
+  th{background:var(--panel2);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  tr:last-child td{border-bottom:none}td input,td select{width:100%}.num,td.num{text-align:right;font-variant-numeric:tabular-nums}.right{text-align:right}.muted{color:var(--muted)}
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}.empty h3{color:var(--txt)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}.field label{font-size:12px;color:var(--muted);font-weight:550}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(17,24,39,.45);z-index:50;align-items:center;justify-content:center;padding:20px}.modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;width:100%;max-width:480px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:90vh;overflow:auto}.modal h3{margin:0 0 16px}
+  .modal .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+  .note-item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 15px;margin-bottom:10px;box-shadow:var(--shadow)}
+  .note-item .meta{font-size:11px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+  .hint{background:#eef2ff;border:1px solid #e0e7ff;border-radius:12px;padding:12px 15px;color:#4b5563;font-size:12.5px;line-height:1.5;margin-bottom:16px}
+  .flex-between{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .ring{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:750;font-size:14px;flex-shrink:0;color:#fff}
+  .score-ring{display:flex;align-items:center;gap:14px}.stars{color:var(--amber);letter-spacing:2px}
+  #saveTag{font-size:11px;color:var(--muted)}.chartbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  #login .box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px;width:100%;max-width:360px;box-shadow:0 10px 40px rgba(0,0,0,.12)}
+  #login .box .brandbadge{width:46px;height:46px;font-size:20px;border-radius:12px;margin:0 auto 14px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+  #login h2{text-align:center;margin:0 0 4px;font-size:18px}#login p{text-align:center;color:var(--muted);margin:0 0 22px;font-size:13px}
+  #login .field{margin-bottom:14px}#login .btn{width:100%;justify-content:center;padding:11px}#loginErr{color:var(--red);font-size:13px;text-align:center;min-height:18px;margin-bottom:8px}
+  @media (max-width:820px){:root{--sbw:60px}.sidebar .brand span:not(.roleBadge){display:none}.sidebar .brand .roleBadge{display:none}.tab span:not(.ic){display:none}.tab{justify-content:center}}
+  @media print{.sidebar,.topbar,.no-print{display:none!important}.main{margin-left:0}}
+</style>
+</head>
+<body>
+
+<div id="login" style="display:none">
+  <form class="box" onsubmit="doLogin(event)">
+    <div class="brandbadge">K</div><h2>Team Goals CRM</h2><p>Sign in to your account</p>
+    <div id="loginErr"></div>
+    <div class="field"><label>Username</label><input id="liUser" autocomplete="username" autofocus></div>
+    <div class="field"><label>Password</label><input id="liPass" type="password" autocomplete="current-password"></div>
+    <button class="btn primary" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" style="display:none">
+  <aside class="sidebar">
+    <div class="brand"><span>Goals CRM</span><span class="roleBadge" id="roleBadge">ADMIN</span></div>
+    <nav class="tabs" id="tabs"></nav>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div id="teamSelWrap" style="display:none"><label id="teamSelLabel">View</label>
+        <select id="teamSel" onchange="setViewUser(this.value)"></select></div>
+      <div id="vertSelWrap" style="display:none"><label>Vertical</label>
+        <select id="vertSel" onchange="setVerticalFilter(this.value)"></select></div>
+      <div id="mgrModeWrap" style="display:none"><label>Mode</label>
+        <select id="mgrMode" onchange="setMgrMode(this.value)"><option value="team">Team combined</option><option value="own">My own (editable)</option></select></div>
+      <div><label>Month</label><input type="month" id="monthSel" onchange="setMonth(this.value)"></div>
+      <span id="saveTag"></span>
+      <button class="btn primary cta" id="setGoalsBtn" onclick="openGoalModal()">Set / edit goals</button>
+      <div class="spacer"></div>
+      <div class="who" id="whoBox"></div>
+      <button class="btn ghost sm" onclick="openPwdModal()">Password</button>
+      <button class="btn ghost sm" onclick="doLogout()">Logout</button>
+    </div>
+    <main>
+    <section class="view" id="view-overview"></section>
+    <section class="view" id="view-approvals"></section>
+    <section class="view" id="view-company"></section>
+    <section class="view" id="view-team"></section>
+    <section class="view" id="view-reports"></section>
+    <section class="view active" id="view-dash"></section>
+    <section class="view" id="view-weekly"></section>
+    <section class="view" id="view-notes"></section>
+    <section class="view" id="view-feedback"></section>
+    <section class="view" id="view-appraisal"></section>
+    <section class="view" id="view-coupons"></section>
+    <section class="view" id="view-expenses"></section>
+    <section class="view" id="view-verticals"></section>
+    <section class="view" id="view-users"></section>
+    <section class="view" id="view-audit"></section>
+    </main>
+  </div>
+</div>
+
+<!-- GOAL MODAL -->
+<div class="modal-bg" id="goalModal"><div class="modal">
+  <h3 id="goalModalTitle">Set monthly goals</h3><div id="goalStatusLine"></div>
+  <div class="field"><label>Spend goal (monthly budget)</label><input type="number" id="gSpend"></div>
+  <div class="row" id="gFinRow"><div class="field" style="flex:1"><label>Expected revenue</label><input type="number" id="gRev"></div>
+    <div class="field" style="flex:1"><label>Expected profit</label><input type="number" id="gProfit"></div></div>
+  <div class="field"><label>Weeks in month</label><select id="gWeeks"><option>4</option><option>5</option></select></div>
+  <div class="actions"><button class="btn ghost" onclick="closeModal('goalModal')">Cancel</button>
+    <button class="btn primary" id="goalSaveBtn" onclick="saveGoals()">Save goals</button></div>
+</div></div>
+
+<!-- PASSWORD MODAL -->
+<div class="modal-bg" id="pwdModal"><div class="modal">
+  <h3>Change my password</h3><div id="pwdErr" style="color:var(--red);font-size:13px;min-height:16px"></div>
+  <div class="field"><label>Current password</label><input type="password" id="pwCur"></div>
+  <div class="field"><label>New password (min 6)</label><input type="password" id="pwNew"></div>
+  <div class="actions"><button class="btn ghost" onclick="closeModal('pwdModal')">Cancel</button>
+    <button class="btn primary" onclick="changePwd()">Update</button></div>
+</div></div>
+
+<!-- USER MODAL -->
+<div class="modal-bg" id="userModal"><div class="modal">
+  <h3 id="userModalTitle">Add account</h3><div id="userErr" style="color:var(--red);font-size:13px;min-height:16px"></div>
+  <div class="row"><div class="field" style="flex:1"><label>Display name</label><input id="nuName"></div>
+    <div class="field" style="flex:1"><label>Lead/person (optional)</label><input id="nuMember"></div></div>
+  <div class="row"><div class="field" style="flex:1"><label>Username (login)</label><input id="nuUser"></div>
+    <div class="field" style="flex:1"><label id="nuPassLabel">Password</label><input id="nuPass" placeholder="min 6 chars"></div></div>
+  <div class="row"><div class="field" style="flex:1"><label>Role</label>
+      <select id="nuRole" onchange="onRoleChange()"></select></div>
+    <div class="field" style="flex:1" id="nuVertField"><label>Vertical</label><input id="nuVertical" list="verticalList" placeholder="CPS / Pay Per Call / Nutra">
+      <datalist id="verticalList"><option value="Nutra"><option value="iGaming"><option value="CPS"><option value="Coupon"><option value="Pay Per Call"><option value="MetAds"></datalist></div></div>
+  <div class="field" id="nuVertMultiWrap" style="display:none"><label>Verticals (choose one or more)</label>
+    <div id="nuVertMulti" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div></div>
+  <div class="field" id="nuLeaderWrap"><label>Reports to (leader / manager)</label><select id="nuLeader"></select></div>
+  <div class="field" id="nuManagerWrap"><label>Reports to (manager)</label><select id="nuManager"></select></div>
+  <div class="field" id="nuSubcatWrap" style="display:none"><label>Sub-category (optional) — type a new one to create it</label>
+    <input id="nuSubcat" list="subcatList" placeholder="e.g. Broad / Brand Bid"><datalist id="subcatList"></datalist></div>
+  <div id="permBox" style="display:none;border-top:1px solid var(--line);margin-top:6px;padding-top:14px">
+    <div class="field"><label>Tabs this member can see</label>
+      <div id="permTabsWrap" style="display:flex;flex-wrap:wrap;gap:8px 16px"></div></div>
+    <div class="field" style="margin-bottom:4px"><label>Financial visibility</label>
+      <label style="font-weight:400;display:flex;gap:7px;align-items:center;font-size:13px"><input type="checkbox" id="pmShowRev" style="width:auto"> Show revenue</label>
+      <label style="font-weight:400;display:flex;gap:7px;align-items:center;font-size:13px;margin-top:4px"><input type="checkbox" id="pmShowProf" style="width:auto"> Show profit</label>
+      <div class="muted" style="font-size:11px;margin-top:4px">Both unchecked = member sees <b>spend only</b> (revenue/profit hidden).</div></div>
+  </div>
+  <div class="actions"><button class="btn ghost" onclick="closeModal('userModal')">Cancel</button>
+    <button class="btn primary" id="userSaveBtn" onclick="saveUser()">Create account</button></div>
+</div></div>
+
+<!-- COUPON MODAL -->
+<div class="modal-bg" id="couponModal"><div class="modal">
+  <h3 id="couponModalTitle">Add coupon</h3><div id="couponErr" style="color:var(--red);font-size:13px;min-height:16px"></div>
+  <div class="row"><div class="field" style="flex:1"><label>Coupon code</label><input id="cpCode" placeholder="SAVE20"></div>
+    <div class="field" style="flex:1"><label>Brand / offer</label><input id="cpBrand"></div></div>
+  <div class="row"><div class="field" style="flex:1"><label>Vertical</label><input id="cpVertical" list="verticalList"></div>
+    <div class="field" style="flex:1"><label>Discount</label><input id="cpDiscount" placeholder="20% / $10"></div></div>
+  <div class="row"><div class="field" style="flex:1"><label>Valid from</label><input type="date" id="cpFrom"></div>
+    <div class="field" style="flex:1"><label>Expiry</label><input type="date" id="cpExpiry"></div></div>
+  <div class="row"><div class="field" style="flex:1"><label>Assign to (optional)</label><select id="cpAssign"></select></div>
+    <div class="field" style="flex:1"><label>Status</label><select id="cpStatus"><option value="active">Active</option><option value="paused">Paused</option><option value="expired">Expired</option><option value="used">Used up</option></select></div></div>
+  <div class="field"><label>Note</label><input id="cpNote"></div>
+  <div class="actions"><button class="btn ghost" onclick="closeModal('couponModal')">Cancel</button>
+    <button class="btn primary" id="cpSaveBtn" onclick="saveCoupon()">Add coupon</button></div>
+</div></div>
+
+<!-- SALARY IMPORT MODAL -->
+<div class="modal-bg" id="importModal"><div class="modal">
+  <h3>Import salaries from CSV</h3>
+  <div class="hint">Salary sheet ko CSV download karke yahan laaye ho. Amount wala column chuno — app us column ke saare amounts jod ke ek <b>Company-wide (overhead)</b> expense bana dega.</div>
+  <div class="field"><label>Which column has the amount?</label><select id="impCol" onchange="impRecalc()"></select></div>
+  <div class="field"><label>Category</label><input id="impCat" value="Salaries"></div>
+  <div class="hint" id="impPreview" style="margin-bottom:4px"></div>
+  <div class="actions"><button class="btn ghost" onclick="closeModal('importModal')">Cancel</button>
+    <button class="btn primary" onclick="confirmImport()">Add as company-wide expense</button></div>
+</div></div>
+
+<script>
+/* ============ API ============ */
+const BASE = window.__BASE__ || "";
+async function api(method,url,body){
+  const r=await fetch(BASE+url,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  if(r.status===401){ showLogin(); throw new Error("auth"); }
+  return r;
+}
+const REASONS=["Creative fatigue","Budget delay","Account ban","Landing page issue","Offer paused","Compliance/Policy","Tracking issue","Low bids","Other"];
+const MEMBER_TABS=[["dash","Dashboard"],["weekly","Weekly Actuals"],["reports","Reports"],["feedback","Feedback"],["notes","Notes"],["expenses","Expenses"]];
+// only a member viewing their OWN account is restricted; managers/leaders/admin always see full
+function showRev(){ return !(me && me.role==="member" && me.show_revenue===0); }
+function showProf(){ return !(me && me.role==="member" && (me.show_profit===0 || me.show_revenue===0)); }
+
+/* ============ State ============ */
+let me=null, selectable=[], leaders=[], viewUser=null, month=null, data=null, curTab="dash", saveTimer=null, editingUserId=null;
+let charts={}, verticalOptions=[], editingCouponId=null, managers=[], verticalFilter="", subcats=[], mgrMode="team", subcatFilter="", dashRange=null;
+// quick date filter for the dashboard. Returns [fromDay,toDay] (1-indexed) for the selected month, or null (whole month).
+function computeDashRange(kind){
+  if(!kind||kind==="month") return null;
+  const dim=daysInMonthOf(month); const now=new Date(); const curMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  const today = (month===curMonth) ? now.getDate() : dim;   // if not the current month, treat "today" as the last day
+  if(kind==="today") return [today,today];
+  if(kind==="yesterday"){ const y=Math.max(1,today-1); return [y,y]; }
+  if(kind==="last7") return [Math.max(1,today-6), today];
+  return null;
+}
+async function setDashRange(kind){ dashRange = (kind==="month"||!kind) ? null : {kind}; render(); }
+const ROLE_OPTS={admin:[["member","Member"],["leader","Leader"],["manager","Manager"],["admin","Admin"]],manager:[["member","Member"],["leader","Leader"]],leader:[["member","Member"]]};
+async function loadVerticals(){ try{ verticalOptions=await (await api("GET","/api/verticals")).json(); }catch(e){ verticalOptions=[]; }
+  if(!Array.isArray(verticalOptions)) verticalOptions=[];
+  const dl=document.getElementById("verticalList"); if(dl) dl.innerHTML=verticalOptions.map(v=>`<option value="${esc(v)}">`).join(""); }
+
+const fmt=n=>(n===null||n===undefined||isNaN(n))?"—":Number(n).toLocaleString("en-IN");
+const money=n=>(n===null||n===undefined||isNaN(n))?"—":"$"+Number(n).toLocaleString("en-US");
+const pct=n=>(!isFinite(n)||isNaN(n))?"—":(Math.round(n*10)/10)+"%";
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const curMonthStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
+const monthLabel=m=>{const [y,mo]=m.split("-");return new Date(y,mo-1,1).toLocaleDateString("en-US",{month:"long",year:"numeric"});};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const prevMonth=m=>{const [y,mo]=m.split("-").map(Number);const d=new Date(y,mo-2,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");};
+
+/* ============ Compute ============ */
+const sum=(a,f)=>a.reduce((x,y)=>x+(Number(f(y))||0),0);
+function computeMonth(M,range){
+  const dim = M.month? daysInMonthOf(M.month) : (Array.isArray(M.days)&&M.days.length? M.days.length : (M.weeks||4)*7);
+  let spend,rev,prof,filled,period;
+  let arr=Array.isArray(M.days)?M.days:[];
+  if(range && arr.length){ arr=arr.filter((d,i)=>(i+1)>=range[0]&&(i+1)<=range[1]); }
+  if(arr.length){
+    // profit total is DERIVED = revenue − spend (matches Appraisal/Company/Leaderboard). Summing the per-day
+    // profit column would skip spend-only days (their profit is blank), overstating the month profit.
+    spend=sum(arr,x=>x.spend); rev=sum(arr,x=>x.revenue); prof=round2(rev-spend);
+    filled=arr.filter(dayFilled).length; period=range?(range[1]-range[0]+1):dim;
+  } else if(!range && Array.isArray(M.weekly) && M.weekly.length){
+    const w=M.weekly||[]; spend=sum(w,x=>x.spend); rev=sum(w,x=>x.revenue); prof=round2(rev-spend);
+    filled=w.filter(weekFilledLegacy).length; period=M.weeks||4;
+  } else { spend=0; rev=0; prof=0; filled=0; period=range?(range[1]-range[0]+1):dim; }
+  const dailyTarget=M.goalSpend?M.goalSpend/dim:0;
+  return {spend,rev,prof, daysFilled:filled, daysInMonth:dim, period, weeksFilled:filled,
+    spendPace:M.goalSpend?spend/M.goalSpend*100:NaN, revAch:M.goalRevenue?rev/M.goalRevenue*100:NaN, profAch:M.goalProfit?prof/M.goalProfit*100:NaN,
+    roas:spend?rev/spend:NaN, margin:rev?prof/rev*100:NaN, expectedPace:period?filled/period*100:NaN,
+    dailyTarget, weeklyTarget:M.goalSpend?M.goalSpend/dim*7:0,
+    projRev:filled?rev/filled*period:NaN, projProf:filled?prof/filled*period:NaN, projSpend:filled?spend/filled*period:NaN};
+}
+const statusClass=p=>isNaN(p)?"n":p>=90?"g":p>=70?"a":"r";
+const barColor=p=>isNaN(p)?"var(--muted)":p>=90?"var(--green)":p>=70?"var(--amber)":"var(--red)";
+const ringBg=s=>isNaN(s)?"var(--chip)":s>=90?"var(--green)":s>=70?"var(--amber)":"var(--red)";
+const avg=a=>{a=a.filter(v=>isFinite(v));return a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN;};
+
+/* ============ Boot / auth ============ */
+async function boot(){ try{const r=await fetch(BASE+"/api/me");if(r.ok){me=await r.json();await initApp();return;}}catch(e){} showLogin(); }
+function showLogin(){ document.getElementById("app").style.display="none";document.getElementById("login").style.display="flex"; }
+async function doLogin(e){e.preventDefault();const err=document.getElementById("loginErr");err.textContent="";
+  const r=await fetch(BASE+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:liUser.value.trim(),password:liPass.value})});
+  if(!r.ok){err.textContent="Invalid username or password";return;} me=await r.json();document.getElementById("login").style.display="none";await initApp();}
+async function doLogout(){ await fetch(BASE+"/api/logout",{method:"POST"});location.reload(); }
+
+async function initApp(){
+  document.getElementById("app").style.display="block";
+  const role=me.role;
+  document.getElementById("whoBox").innerHTML=`<b>${esc(me.name)}</b><br>${role[0].toUpperCase()+role.slice(1)}${me.vertical?" · "+esc(me.vertical):""}`;
+  document.getElementById("roleBadge").textContent=role.toUpperCase();
+  me.permTabs=(()=>{ try{ return me.perm_tabs? JSON.parse(me.perm_tabs):[]; }catch(e){ return []; } })();
+  me.vlist=(()=>{ try{ return me.verticals? JSON.parse(me.verticals):[]; }catch(e){ return []; } })();
+  buildTabs(role);
+  // build selectable users for the view dropdown
+  if(role==="admin"){
+    const us=await (await api("GET","/api/users")).json();
+    selectable=[...us.filter(u=>u.role!=="admin"), {id:me.id,name:me.name+" (me · admin)",role:"admin",vertical:me.vertical}];
+    leaders=await (await api("GET","/api/leaders")).json();
+    document.getElementById("teamSelWrap").style.display=""; document.getElementById("teamSelLabel").textContent="View team";
+  } else if(role==="manager"||role==="leader"){
+    const us=await (await api("GET","/api/users")).json();
+    selectable=[{id:me.id,name:me.name+" (me)",role,vertical:me.vertical,verticals:me.verticals}, ...us.map(u=>({id:u.id,name:u.name,role:u.role,vertical:u.vertical,verticals:u.verticals,subcategory:u.subcategory}))];
+    if(role==="manager"){ try{ leaders=await (await api("GET","/api/leaders")).json(); }catch(e){ leaders=[]; } }
+    document.getElementById("teamSelWrap").style.display=""; document.getElementById("teamSelLabel").textContent="View";
+  } else { selectable=[{id:me.id,name:me.name,role:"member"}]; }
+  viewUser = role==="admin" ? selectable[0].id : me.id;
+  month=month||curMonthStr(); document.getElementById("monthSel").value=month;
+  await loadVerticals(); try{ subcats=await (await api("GET","/api/subcategories")).json(); }catch(e){ subcats=[]; } if(!Array.isArray(subcats))subcats=[]; fillVertSel();
+  if(role==="admin"||role==="manager"||role==="leader"||(role==="member"&&((me.vlist&&me.vlist.length>=2)||myHasSubs()))) document.getElementById("vertSelWrap").style.display="";
+  // managers/leaders WITH a team default to the auto-accumulated "Team combined" view; solo ones to their own editable view
+  if(role==="manager"||role==="leader"){ mgrMode = selectable.filter(u=>Number(u.id)!==Number(me.id)).length ? "team" : "own"; const ms=document.getElementById("mgrMode"); if(ms)ms.value=mgrMode; }
+  fillTeamSel(); updateMgrModeVisibility();
+  await loadData();
+  setTab(role==="member" ? "dash" : "overview");
+  refreshApprovalBadge();
+}
+const TAB_META={overview:["🏠","Overview"],dash:["📊","Dashboard"],approvals:["✅","Approvals"],company:["🏢","Company View"],
+  team:["👣","My Team"],reports:["📈","Reports"],weekly:["🗓️","Weekly Actuals"],notes:["🗒️","Notes"],feedback:["💬","Feedback"],
+  appraisal:["📋","Appraisal"],coupons:["🎟️","Coupons"],expenses:["💸","Expenses"],verticals:["🏷️","Verticals"],users:["👥","Users"],audit:["📝","Audit Log"]};
+function buildTabs(role){
+  const mgmt = role==="admin"||role==="manager"||role==="leader";
+  let ids=[];
+  if(mgmt) ids.push("overview");
+  ids.push("dash");
+  if(role==="admin"||role==="leader"||role==="manager") ids.push("approvals");
+  if(role==="leader"||role==="manager") ids.push("team");
+  ids.push("weekly","reports","feedback","notes");
+  if(mgmt) ids.push("expenses");   // expenses hold salary/payroll — management only, never members
+  if(role==="admin") ids.push("appraisal");
+  if(mgmt) ids.push("verticals","users","audit");
+  if(role==="admin") ids.push("company");
+  // member access control: restrict to allowed tabs
+  if(role==="member" && Array.isArray(me.permTabs) && me.permTabs.length){ ids=ids.filter(id=>me.permTabs.includes(id)); if(!ids.length) ids=["dash"]; }
+  document.getElementById("tabs").innerHTML=ids.map(id=>{const [ic,l]=TAB_META[id];
+    return `<div class="tab" data-tab="${id}" onclick="setTab('${id}')"><span class="ic">${ic}</span><span class="tablabel">${l}</span></div>`;}).join("");
+}
+function fillTeamSel(){
+  const sel=document.getElementById("teamSel");
+  let opts=selectable;
+  if(verticalFilter) opts=selectable.filter(u=>(u.vertical||"")===verticalFilter || Number(u.id)===Number(viewUser));
+  sel.innerHTML=opts.map(u=>`<option value="${u.id}">${esc(u.name)}${u.vertical?" — "+esc(u.vertical):""}${u.role==="leader"?" (leader)":u.role==="manager"?" (manager)":""}</option>`).join("");
+  sel.value=viewUser;
+}
+function vertSelOptions(verts,includeAll){
+  let html=includeAll?`<option value="" ${!verticalFilter?"selected":""}>All verticals</option>`:"";
+  verts.forEach(v=>{
+    html+=`<option value="${esc(v)}" ${(verticalFilter===v&&!subcatFilter)?"selected":""}>${esc(v)}</option>`;
+    subcats.filter(s=>s.vertical===v).forEach(s=>{ html+=`<option value="${esc(v)}::${esc(s.name)}" ${(verticalFilter===v&&subcatFilter===s.name)?"selected":""}>&nbsp;&nbsp;↳ ${esc(s.name)}</option>`; });
+  });
+  return html;
+}
+function fillVertSel(){
+  const s=document.getElementById("vertSel"); if(!s)return;
+  // managers/leaders oversee a whole team across verticals -> show ALL approved verticals (+subs) so they can filter the team by any of them
+  if(me.role==="manager"||me.role==="leader"){ s.innerHTML=vertSelOptions(verticalOptions,true); }
+  else if(me.role==="member"){
+    const verts=myVerts();
+    if(verts.length>=2 || (verts.length && myHasSubs())){ if(!verticalFilter)verticalFilter=verts[0]; s.innerHTML=vertSelOptions(verts,false); }
+    else s.innerHTML=vertSelOptions(verticalOptions,true);
+  }
+  else s.innerHTML=vertSelOptions(verticalOptions,true);
+}
+async function setVerticalFilter(v){
+  await flushSave();
+  if(v.indexOf("::")>=0){ const p=v.split("::"); verticalFilter=p[0]; subcatFilter=p[1]; }
+  else { verticalFilter=v; subcatFilter=""; }
+  fillTeamSel(); if((me.role==="manager"||me.role==="member"||me.role==="leader") && Number(viewUser)===me.id){ await loadData(); } render();
+}
+async function refreshApprovalBadge(){
+  if(me.role==="member") return;
+  try{let n=(await (await api("GET","/api/approvals")).json()).length;
+    n+=(await (await api("GET","/api/edit-requests")).json()).length;
+    if(me.role==="admin") n+=(await (await api("GET","/api/verticals/pending")).json()).length;
+    const t=document.querySelector('.tab[data-tab="approvals"] .tablabel');
+    if(t) t.innerHTML="Approvals"+(n?` <span class="pill r" style="margin-left:4px">${n}</span>`:"");
+  }catch(e){}
+}
+
+/* ============ Data ============ */
+function newDay(){ return {spend:null,revenue:null,profit:null,reason:"",note:""}; }
+function round2(n){ return Math.round((Number(n)||0)*100)/100; }
+function daysInMonthOf(m){ const [y,mo]=m.split("-").map(Number); return new Date(y,mo,0).getDate(); }
+function dayGroups(dim){ const g=[]; for(let i=1;i<=dim;i+=7){ const a=[]; for(let d=i; d<Math.min(i+7,dim+1); d++) a.push(d); g.push(a);} return g; }
+function dLabel(m,day){ const [y,mo]=m.split("-").map(Number); return new Date(y,mo-1,day).toLocaleDateString("en-US",{day:"numeric",month:"short"}); }
+function dWeekday(m,day){ const [y,mo]=m.split("-").map(Number); return new Date(y,mo-1,day).toLocaleDateString("en-US",{weekday:"short"}); }
+function dayFilled(d){ return !!d && d.spend!==null && d.spend!==""; }
+function weekFilledLegacy(w){ return Array.isArray(w.days)? w.days.some(dayFilled) : (w.spend!==null&&w.spend!==""); }
+function syncWeeklyFromDays(){ // keep weekly consistent (7-day blocks) for legacy readers
+  const groups=dayGroups((data.days||[]).length);
+  data.weekly=groups.map(grp=>{ const arr=grp.map(day=>data.days[day-1]); const s=f=>arr.reduce((a,d)=>a+(Number(d[f])||0),0);
+    return {spend:s("spend"),revenue:s("revenue"),profit:s("profit"),days:arr}; });
+}
+function subjectVerticals(){
+  if(Number(viewUser)===me.id) return me.vlist||[];
+  const u=selectable.find(x=>x.id===Number(viewUser));
+  try{ return u&&u.verticals? (Array.isArray(u.verticals)?u.verticals:JSON.parse(u.verticals)):[]; }catch(e){ return []; }
+}
+// storage key (bucket) to read/write for the current subject.
+// A selected sub-vertical is its own bucket: "Vertical::Sub". Otherwise the main vertical ('' for single-vertical).
+function monthVertical(){
+  if(subcatFilter && verticalFilter) return verticalFilter+"::"+subcatFilter;   // a specific sub-vertical bucket
+  if(Number(viewUser)!==me.id){ const vs=subjectVerticals(); return (vs.length>=2)?((verticalFilter&&vs.includes(verticalFilter))?verticalFilter:vs[0]):""; }
+  if(me.role==="manager") return verticalFilter||(me.vlist&&me.vlist[0])||"";
+  if((me.role==="member"||me.role==="leader") && me.vlist && me.vlist.length>=2) return verticalFilter||me.vlist[0]||"";
+  return "";
+}
+function myVerts(){ return (me.vlist&&me.vlist.length) ? me.vlist : (me.vertical?[me.vertical]:[]); }
+function myHasSubs(){ return subcats.some(s=> myVerts().includes(s.vertical)); }
+function mvq(){ return "?vertical="+encodeURIComponent(monthVertical()); }
+async function loadData(){
+  // manager/leader viewing self: use the team aggregate in Team mode OR whenever "All verticals" is selected (own data is per-vertical, so "all" = the combined team view)
+  if((me.role==="manager"||me.role==="leader") && Number(viewUser)===me.id && (mgrMode==="team" || !verticalFilter)){
+    // Team combined = accumulated team data for the selected vertical + sub-category (read-only)
+    data=await (await api("GET",`/api/aggregate/${month}?vertical=${encodeURIComponent(verticalFilter||"")}&subcategory=${encodeURIComponent(subcatFilter||"")}`)).json();
+  } else if(verticalFilter && !subcatFilter && subcats.some(s=>s.vertical===verticalFilter)){
+    // Parent vertical that HAS sub-verticals selected (no specific sub): the real data lives in the
+    // 'Parent::Sub' buckets, so show a read-only roll-up of them instead of the empty parent bucket.
+    data=await (await api("GET",`/api/months/${viewUser}/${month}/rollup?vertical=${encodeURIComponent(verticalFilter)}`)).json();
+  } else {
+    // members, or a manager/leader in "My own" editable mode
+    data=await (await api("GET",`/api/months/${viewUser}/${month}`+mvq())).json();
+  }
+  const dim=daysInMonthOf(month);
+  if(!Array.isArray(data.days)) data.days=[];
+  // migrate old weekly-day data into a flat date list (only if days empty)
+  if(data.days.length===0 && Array.isArray(data.weekly) && data.weekly.length){
+    const flat=[];
+    data.weekly.forEach(w=>{ if(Array.isArray(w.days)) w.days.forEach(d=>flat.push({spend:d.spend??null,revenue:d.revenue??null,profit:d.profit??null,reason:d.reason||"",note:d.note||""}));
+      else flat.push({spend:w.spend??null,revenue:w.revenue??null,profit:w.profit??null,reason:w.reason||"",note:w.note||""}); });
+    data.days=flat;
+  }
+  while(data.days.length<dim) data.days.push(newDay());
+  data.days.length=dim;
+  // profit is derived = revenue − spend (only for days where revenue is tracked)
+  if(!data.aggregate && showRev() && showProf()) data.days.forEach(d=>{ if(d && d.revenue!==null && d.revenue!=="") d.profit=round2((Number(d.revenue)||0)-(Number(d.spend)||0)); });
+}
+function scheduleSave(){clearTimeout(saveTimer);document.getElementById("saveTag").textContent="saving…";saveTimer=setTimeout(saveNow,600);}
+async function saveNow(){
+  if(data && data.aggregate) return;  // aggregate view is read-only
+  if(Array.isArray(data.days)) syncWeeklyFromDays();
+  const r=await api("PUT",`/api/months/${viewUser}/${month}`+mvq(),data);
+  const t=document.getElementById("saveTag");
+  if(r.status===423){t.textContent="🔒 month locked";return;}
+  t.textContent="saved ✓";setTimeout(()=>{if(t.textContent==="saved ✓")t.textContent="";},1500);
+}
+// flush any pending debounced save immediately, BEFORE switching context and replacing `data` (prevents lost edits)
+async function flushSave(){ if(saveTimer){ clearTimeout(saveTimer); saveTimer=null; await saveNow(); } }
+window.addEventListener("pagehide",()=>{ if(saveTimer && data && !data.aggregate){ clearTimeout(saveTimer); saveTimer=null; try{ if(Array.isArray(data.days)) syncWeeklyFromDays(); fetch(BASE+`/api/months/${viewUser}/${month}`+mvq(),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),keepalive:true}); }catch(e){} } });
+async function setMgrMode(m){ await flushSave(); mgrMode=m; const s=document.getElementById("mgrMode"); if(s)s.value=m; await loadData(); render(); }
+function updateMgrModeVisibility(){ const w=document.getElementById("mgrModeWrap"); if(w) w.style.display=((me.role==="manager"||me.role==="leader") && Number(viewUser)===me.id)?"":"none"; }
+async function setViewUser(v){await flushSave();viewUser=Number(v);
+  // reset the vertical/sub-vertical filter so a stale "V::sub" from the previous person doesn't read an empty/wrong bucket (was BUG-21/24)
+  verticalFilter="";subcatFilter="";const vsl=document.getElementById("vertSel");if(vsl)vsl.value="";
+  updateMgrModeVisibility();fillTeamSel();await loadData();render();}
+async function setMonth(v){await flushSave();month=v;document.getElementById("monthSel").value=v;await loadData();render();}
+async function clearMonth(){
+  const who=(selectable.find(u=>Number(u.id)===Number(viewUser))||{}).name||"this user";
+  if(!confirm(`Clear ALL of ${who}'s data for ${monthLabel(month)}? This deletes every vertical & sub-vertical for that month and cannot be undone.`)) return;
+  const r=await api("DELETE",`/api/months/${viewUser}/${month}/clear`);
+  if(r.ok){ const j=await r.json().catch(()=>({})); verticalFilter=""; subcatFilter=""; await loadData(); render(); alert(`Cleared ${j.cleared||0} record(s) for ${who}.`); }
+}
+async function clearDay(idx){
+  if(!confirm(`Clear ${dLabel(month,idx+1)}'s data for ${subjectLabel()}?`)) return;
+  await flushSave();
+  await api("POST",`/api/months/${viewUser}/${month}/clear-day`+mvq(),{day:idx});
+  await loadData(); render();
+}
+
+/* ============ Tabs / render ============ */
+function setTab(t){curTab=t;
+  document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("active",el.dataset.tab===t));
+  document.querySelectorAll(".view").forEach(el=>el.classList.remove("active"));
+  document.getElementById("view-"+t).classList.add("active");render();}
+function render(){
+  const map={overview:renderOverview,approvals:renderApprovals,company:renderCompany,team:renderTeam,reports:renderReports,
+    dash:renderDash,weekly:renderWeekly,notes:renderNotes,feedback:renderFeedback,appraisal:renderAppraisal,
+    coupons:renderCoupons,expenses:renderExpenses,verticals:renderVerticals,users:renderUsers,audit:renderAudit};
+  (map[curTab]||(()=>{}))();
+  updateGoalCTA();
+}
+function updateGoalCTA(){
+  const btn=document.getElementById("setGoalsBtn");
+  const show=["dash","weekly"].includes(curTab) && !(data&&data.aggregate);
+  btn.style.display=show?"":"none"; if(!show)return;
+  const st=(data&&data.goalStatus)||"draft";
+  btn.className="btn cta "+(st==="approved"?"ghost":st==="rejected"?"danger":"primary");
+  btn.textContent = st==="approved"?"✓ This month's goal set — edit"
+    : st==="rejected"?"⚠ Rejected — edit & resubmit"
+    : (st==="pending_leader"||st==="pending_admin")?"⏳ Goal pending — view / edit"
+    : (me.role==="member"?"🎯 Set your goal for this month":"🎯 Set this month's goal");
+}
+function subjectObj(){ return selectable.find(u=>u.id===Number(viewUser)) || me; }
+function subjectLabel(){ return subjectObj().name; }
+function isSelf(){ return Number(viewUser)===me.id; }
+
+/* ============ Goal status ============ */
+function goalStatusControl(){
+  if(data.subRollup) return `<span class="pill n">Sub-vertical combined view</span>`;
+  if(data.aggregate) return `<span class="pill n">Team combined view · ${data.memberCount||0} members</span>`;
+  const st=data.goalStatus||"draft", hasGoals=data.goalSpend||data.goalRevenue||data.goalProfit;
+  if(st==="pending_leader") return '<span class="pill a">Pending leader approval</span>';
+  if(st==="pending_admin") return '<span class="pill a">Pending admin approval</span>';
+  if(st==="approved") return '<span class="pill g">Goals approved ✓</span>';
+  if(st==="rejected") return `<button class="btn danger" onclick="openGoalModal()">Goals rejected — edit &amp; resubmit</button>`;
+  return `<button class="btn primary" onclick="openGoalModal()">${me.role==="member"?(hasGoals?"Submit goals for approval":"Set &amp; submit goals"):"Set goals"}</button>`;
+}
+function goalStatusBanner(){
+  const st=data.goalStatus||"draft";
+  if(data.subRollup) return `<div class="hint">📊 <b>${esc(verticalFilter||data.vertical||"")}</b> ka combined view — iske sub-verticals${(data.subs&&data.subs.length)?" ("+data.subs.map(esc).join(", ")+")":""} ka data yahan jud kar dikh raha hai (read-only). Number bharne ya edit karne ke liye upar <b>Vertical</b> dropdown se koi <b>sub-vertical</b> chuno.</div>`;
+  if(data.aggregate) return `<div class="hint">📊 This is your team's <b>combined ${esc(verticalFilter||"all verticals")}</b> view — your team's spend + your own revenue, profit auto (read-only, ${data.memberCount||0} team member(s)). To enter your revenue, switch <b>Mode</b> (top bar) to <b>My own</b>. Set targets in the <b>My Team</b> tab.</div>`;
+  if(data.locked) return `<div class="hint" style="border-color:#3a3f2a;color:var(--amber)">🔒 This month is locked by admin — numbers can't be edited.</div>`;
+  if(st==="rejected") return `<div class="hint" style="border-color:#40272b;color:var(--red)">✕ Goals rejected.${data.goalRemark?` Remark: <b>${esc(data.goalRemark)}</b>`:""} Edit &amp; resubmit.</div>`;
+  if((st==="pending_leader"||st==="pending_admin")&&isSelf()) return `<div class="hint">⏳ Goals submitted — waiting for approval. You can still fill weekly actuals.</div>`;
+  return "";
+}
+
+/* ============ Dashboard ============ */
+function renderDash(){
+  const range=computeDashRange(dashRange&&dashRange.kind);
+  const c=computeMonth(data,range),paceDelta=c.spendPace-c.expectedPace;
+  const paceNote=isNaN(paceDelta)?"":(paceDelta>=-5?"On / ahead of pace":`Behind by ${pct(Math.abs(paceDelta))}`);
+  const dr=(dashRange&&dashRange.kind)||"month";
+  const rangeBtns=`<div class="row" style="gap:6px;margin-bottom:14px">${[["month","This month"],["today","Today"],["yesterday","Yesterday"],["last7","Last 7 days"]].map(([k,l])=>`<button class="btn sm ${dr===k?"primary":""}" onclick="setDashRange('${k}')">${l}</button>`).join("")}</div>`;
+  document.getElementById("view-dash").innerHTML=`
+  <div class="flex-between" style="margin-bottom:14px">
+    <div><div style="font-size:18px;font-weight:700">${esc(subjectLabel())}${(Number(viewUser)===me.id&&monthVertical())?` <span class="pill n">${esc(monthVertical())}</span>`:""}${(Number(viewUser)===me.id&&subcatFilter)?` <span class="pill a">${esc(subcatFilter)}</span>`:""}</div>
+    <div class="muted">${esc((Number(viewUser)===me.id&&monthVertical())?monthVertical():(subjectObj().vertical||""))} · ${monthLabel(month)}${((me.role==="manager"||(me.role==="member"&&me.vlist&&me.vlist.length>=2))&&Number(viewUser)===me.id)?" · use the Vertical dropdown above to switch":""}</div></div>
+    <div style="display:flex;gap:8px;align-items:center">${(me.role!=="member"&&!data.aggregate)?`<button class="btn danger sm" onclick="clearMonth()">🗑️ Clear month</button>`:""}${goalStatusControl()}</div></div>
+  ${goalStatusBanner()}
+  ${rangeBtns}
+  <div class="grid cards">
+    ${kpi("Spend pacing",money(c.spend),data.goalSpend?`of ${money(data.goalSpend)} budget`:"set a budget",c.spendPace,paceNote)}
+    ${showRev()?kpi("Revenue",money(c.rev),data.goalRevenue?`target ${money(data.goalRevenue)}`:"set a target",c.revAch,isNaN(c.projRev)?"":`proj ${money(Math.round(c.projRev))}`):""}
+    ${showProf()?kpi("Profit",money(c.prof),data.goalProfit?`target ${money(data.goalProfit)}`:"set a target",c.profAch,isNaN(c.projProf)?"":`proj ${money(Math.round(c.projProf))}`):""}
+    ${showRev()?simple("ROAS",isNaN(c.roas)?"—":(Math.round(c.roas*100)/100)+"x","revenue ÷ spend"):""}
+    ${showRev()&&showProf()?simple("Profit margin",pct(c.margin),"profit ÷ revenue"):""}
+    ${simple("Days filled",range?(c.daysFilled+" / "+c.period):(c.daysFilled+" / "+c.daysInMonth),range?"in selected range":"expected spend "+pct(c.expectedPace))}
+  </div>
+  ${range?"":`<h2 class="sec">Spend pacing (7-day blocks)</h2>${weeklyPacing(c)}`}`;
+}
+function kpi(k,v,sub,p,extra){const w=isNaN(p)?0:Math.min(p,100);
+  return `<div class="card"><div class="k">${k}<span class="pill ${statusClass(p)}">${isNaN(p)?"—":pct(p)}</span></div>
+    <div class="v">${v}</div><div class="sub">${sub}</div><div class="bar"><span style="width:${w}%;background:${barColor(p)}"></span></div>
+    ${extra?`<div class="sub" style="margin-top:8px">${esc(extra)}</div>`:""}</div>`;}
+const simple=(k,v,sub)=>`<div class="card"><div class="k">${k}</div><div class="v">${v}</div><div class="sub">${sub}</div></div>`;
+function weeklyPacing(c){
+  const days=data.days||[]; if(!days.length) return '<div class="muted">No daily data yet.</div>';
+  const groups=dayGroups(days.length), dt=c.dailyTarget;
+  const rows=groups.map(grp=>{const arr=grp.map(day=>days[day-1]);
+    const spend=arr.reduce((a,d)=>a+(Number(d.spend)||0),0), target=dt*grp.length, done=arr.some(dayFilled), wp=target?spend/target*100:NaN;
+    return `<tr><td>${dLabel(month,grp[0])} – ${dLabel(month,grp[grp.length-1])}</td><td class="num">${money(Math.round(target))}</td>
+      <td class="num">${done?money(spend):"<span class='muted'>—</span>"}</td>
+      <td class="num">${done?`<span class="pill ${statusClass(wp)}">${pct(wp)}</span>`:"<span class='pill n'>pending</span>"}</td></tr>`;}).join("");
+  return `<table><thead><tr><th>Period</th><th class="right">Target</th><th class="right">Actual</th><th class="right">Pacing</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* ============ Weekly entry ============ */
+function blockSum(gt,dt,len){ return `spend ${money(gt("spend"))}${showRev()?" · rev "+money(gt("revenue")):""}${showProf()?" · profit "+money(gt("profit")):""} · target ${money(Math.round(dt*len))}`; }
+function vertHasSubs(v){ return !!v && subcats.some(s=>s.vertical===v); }
+function renderWeekly(){
+  const c=computeMonth(data), sr=showRev(), sp=showProf();
+  if(data.aggregate){ return renderWeeklyAggregate(c,sr,sp); }
+  // if the selected vertical has sub-verticals, data must go into a sub-vertical, not the main vertical
+  if(verticalFilter && !subcatFilter && vertHasSubs(verticalFilter)){
+    const subs=subcats.filter(s=>s.vertical===verticalFilter);
+    document.getElementById("view-weekly").innerHTML=`<div class="hint" style="border-color:#fde68a;background:#fffbeb">📂 <b>${esc(verticalFilter)}</b> has sub-verticals — data can't be entered on the vertical directly. Pick a <b>sub-vertical</b> below (or from the Vertical dropdown above) to enter data. Company View shows the vertical total (all its sub-verticals combined).</div>
+    <div class="card" style="max-width:560px"><div class="field" style="margin:0"><label>Sub-verticals of ${esc(verticalFilter)}</label>
+    <div style="margin-top:6px">${subs.map(s=>`<button class="btn primary sm" style="margin:0 8px 8px 0" onclick="setVerticalFilter('${esc(verticalFilter)}::${esc(s.name)}')">↳ ${esc(s.name)}</button>`).join("")}</div></div></div>`;
+    return;
+  }
+  const monthLocked=data.locked && me.role!=="admin";
+  const memberLock = me.role==="member";  // members' saved days lock until admin approves an edit
+  const committed=new Set(data.committed||[]); const edits=data.edits||{};
+  const dt=Math.round(c.dailyTarget), groups=dayGroups((data.days||[]).length);
+  const mgrOwnNote = ((me.role==="manager"||me.role==="leader") && Number(viewUser)===me.id)
+    ? `<div class="hint" style="border-color:#fde68a;background:#fffbeb"><b>💡 This is your OWN entry.</b> Your team enters their spend on their own logins — that's added automatically in the <b>Team combined</b> view. Enter only <b>your own</b> numbers here (e.g. your revenue). Don't re-type the team's numbers, or they'll double-count. Let the team fill first, then add your own.</div>` : "";
+  let html = mgrOwnNote + (monthLocked
+    ? `<div class="hint" style="border-color:#3a3f2a;color:var(--amber)">🔒 Month locked — editing disabled.</div>`
+    : `<div class="hint">Enter each <b>date's</b> actual ${sr?"spend &amp; revenue — <b>profit auto-calculates</b> (revenue − spend)":"spend"} — the block and month totals build automatically. Auto-saves.${memberLock?"<br>🔒 Once a date is saved, click <b>'Request edit'</b> to change it — you can edit after an admin approves.":""}<br>⏪ To fill a <b>previous month</b>, select the <b>Month</b> above.</div>`);
+  groups.forEach((grp,gi)=>{
+    const arr=grp.map(day=>data.days[day-1]);
+    const gt=f=>arr.reduce((a,d)=>a+(Number(d[f])||0),0);
+    html+=`<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">
+      <div class="flex-between" style="padding:11px 16px;background:var(--panel2)"><b>${dLabel(month,grp[0])} – ${dLabel(month,grp[grp.length-1])}</b>
+        <span class="muted" id="wk_${gi}" style="font-size:12px">${blockSum(gt,dt,grp.length)}</span></div>
+      <table><thead><tr><th>Date</th><th>Spend</th>${sr?"<th>Revenue</th>":""}${sp?"<th>Profit</th>":""}<th>Reason (if miss)</th><th style="min-width:150px">Note</th></tr></thead><tbody>
+      ${grp.map(day=>{const idx=day-1,d=data.days[idx];
+        const dayLocked = monthLocked || (memberLock && committed.has(idx) && edits[idx]!=="approved");
+        const dis = dayLocked?"disabled":"";
+        const editTag = (memberLock && committed.has(idx)) ? (edits[idx]==="approved"?` <span class="pill g" style="font-size:9px">unlocked</span>`:(edits[idx]==="pending"?` <span class="pill a" style="font-size:9px">requested</span>`:` <a href="#" onclick="requestEdit(${idx});return false" style="font-size:10px">🔒 request edit</a>`)) : "";
+        const clearX = (me.role!=="member" && !monthLocked && (d.spend!=null||d.revenue!=null||d.note||d.reason)) ? ` <a href="#" onclick="clearDay(${idx});return false" title="Clear this date" style="font-size:12px;color:var(--red);text-decoration:none">✕</a>` : "";
+        return `<tr>
+        <td>${dLabel(month,day)} <span class="muted" style="font-size:10px">${dWeekday(month,day)}</span>${editTag}${clearX}</td>
+        <td><input type="number" value="${d.spend??""}" ${dis} oninput="setDay(${idx},'spend',this.value)"></td>
+        ${sr?`<td><input type="number" value="${d.revenue??""}" ${dis} oninput="setDay(${idx},'revenue',this.value)"></td>`:""}
+        ${sp?`<td><input type="number" value="${d.profit??""}" id="pf_${idx}" readonly tabindex="-1" title="Auto = revenue − spend" style="background:var(--panel2);color:var(--muted)"></td>`:""}
+        <td><select ${dis} onchange="setDay(${idx},'reason',this.value)"><option value="">—</option>${REASONS.map(r=>`<option ${d.reason===r?"selected":""}>${r}</option>`).join("")}</select></td>
+        <td><input type="text" value="${esc(d.note)}" ${dis} oninput="setDay(${idx},'note',this.value)"></td></tr>`;}).join("")}
+      </tbody></table></div>`;
+  });
+  html+=`<div class="card" style="font-weight:700"><span id="mtot">Month total — spend ${money(c.spend)}${sr?" · revenue "+money(c.rev):""}${sp?" · profit "+money(c.prof):""}</span>
+    <span class="muted" style="font-weight:500"> · budget ${money(data.goalSpend)}</span></div>`;
+  document.getElementById("view-weekly").innerHTML=html;
+}
+function renderWeeklyAggregate(c,sr,sp){
+  const groups=dayGroups((data.days||[]).length);
+  let html=`<div class="hint flex-between">📊 Combined <b>&nbsp;${esc(verticalFilter||"all verticals")}&nbsp;</b> view — team's spend + your revenue, profit auto (read-only, ${data.memberCount||0} team member(s)).
+    <button class="btn primary sm" onclick="setMgrMode('own')">✏️ Enter my revenue → My own</button></div>`;
+  groups.forEach((grp,gi)=>{
+    const arr=grp.map(day=>data.days[day-1]); const gt=f=>arr.reduce((a,d)=>a+(Number(d[f])||0),0);
+    html+=`<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">
+      <div class="flex-between" style="padding:11px 16px;background:var(--panel2)"><b>${dLabel(month,grp[0])} – ${dLabel(month,grp[grp.length-1])}</b>
+        <span class="muted" style="font-size:12px">${blockSum(gt,c.dailyTarget,grp.length)}</span></div>
+      <table><thead><tr><th>Date</th><th class="right">Spend</th>${sr?'<th class="right">Revenue</th>':""}${sp?'<th class="right">Profit</th>':""}</tr></thead><tbody>
+      ${grp.map(day=>{const d=data.days[day-1];return `<tr><td>${dLabel(month,day)} <span class="muted" style="font-size:10px">${dWeekday(month,day)}</span></td>
+        <td class="num">${money(Number(d.spend)||0)}</td>${sr?`<td class="num">${money(Number(d.revenue)||0)}</td>`:""}${sp?`<td class="num">${money(Number(d.profit)||0)}</td>`:""}</tr>`;}).join("")}
+      </tbody></table></div>`;
+  });
+  html+=`<div class="card" style="font-weight:700">Month total — spend ${money(c.spend)}${sr?" · revenue "+money(c.rev):""}${sp?" · profit "+money(c.prof):""}</div>`;
+  document.getElementById("view-weekly").innerHTML=html;
+}
+async function requestEdit(idx){
+  const reason=prompt("Why do you need to edit this date? (reason for your manager/admin)","");
+  if(reason===null) return;
+  const r=await api("POST","/api/edit-request",{month,day:idx,vertical:monthVertical(),reason:reason.trim()});
+  if(r.ok){ await loadData(); render(); alert("Edit request sent — you can edit once your manager or admin approves."); }
+}
+function setDay(idx,f,v){
+  if(!data.days[idx]) data.days[idx]=newDay();
+  data.days[idx][f]=(f==="note"||f==="reason")?v:(v===""?null:Number(v));
+  if(f==="spend"||f==="revenue"){ // profit auto = revenue − spend (only when revenue is tracked)
+    const dd=data.days[idx];
+    dd.profit = (dd.revenue!==null && dd.revenue!=="") ? round2((Number(dd.revenue)||0)-(Number(dd.spend)||0)) : null;
+    const pe=document.getElementById("pf_"+idx); if(pe) pe.value = (dd.profit==null?"":dd.profit);
+  }
+  updateWeeklyTotals(); scheduleSave();
+}
+function updateWeeklyTotals(){
+  const c=computeMonth(data), dt=c.dailyTarget, groups=dayGroups((data.days||[]).length);
+  groups.forEach((grp,gi)=>{const e=document.getElementById("wk_"+gi); if(!e)return; const arr=grp.map(day=>data.days[day-1]);
+    const t=f=>arr.reduce((a,d)=>a+(Number(d[f])||0),0);
+    e.textContent=blockSum(t,dt,grp.length);});
+  const m=document.getElementById("mtot"); if(m) m.textContent=`Month total — spend ${money(c.spend)}${showRev()?" · revenue "+money(c.rev):""}${showProf()?" · profit "+money(c.prof):""}`;
+}
+
+/* ============ Notes ============ */
+function renderNotes(){const m=data.meetings||[];
+  document.getElementById("view-notes").innerHTML=`
+  <div class="field"><label>Add weekly meeting note / action item</label><textarea id="noteInput" rows="3"></textarea></div>
+  <div class="row" style="margin-bottom:20px"><input type="date" id="noteDate" value="${new Date().toISOString().slice(0,10)}"><button class="btn primary" onclick="addNote()">Add note</button></div>
+  <h2 class="sec">History (${m.length})</h2>
+  ${m.length?[...m].reverse().map(n=>`<div class="note-item"><div class="meta"><span>${n.date}</span><button class="btn danger sm" onclick="delNote('${n.id}')">Delete</button></div><div>${esc(n.text).replace(/\n/g,"<br>")}</div></div>`).join(""):`<div class="muted">No notes yet.</div>`}`;
+}
+// Notes save via a meetings-only endpoint so they persist even in read-only team-combined mode (was BUG-27).
+async function saveMeetings(){
+  const bucket = data.aggregate ? "" : monthVertical();   // team-combined view: notes live on the viewer's own '' row
+  const t=document.getElementById("saveTag"); if(t)t.textContent="saving…";
+  try{ await api("PUT",`/api/months/${viewUser}/${month}/meetings?vertical=${encodeURIComponent(bucket)}`,{meetings:data.meetings||[]});
+    if(t){t.textContent="saved ✓";setTimeout(()=>{if(t.textContent==="saved ✓")t.textContent="";},1500);} }
+  catch(e){ if(t)t.textContent="save failed"; }
+}
+function addNote(){const t=noteInput.value.trim(),d=noteDate.value||new Date().toISOString().slice(0,10);if(!t)return;if(!data.meetings)data.meetings=[];data.meetings.push({id:uid(),date:d,text:t});saveMeetings();renderNotes();}
+function delNote(id){data.meetings=(data.meetings||[]).filter(n=>n.id!==id);saveMeetings();renderNotes();}
+
+/* ============ Overview ============ */
+function teamStatus(c,d){const hg=d.goalRevenue||d.goalProfit||d.goalSpend;
+  if(!hg)return{label:"No goals",cls:"n",rank:5}; if(c.weeksFilled===0)return{label:"Not started",cls:"n",rank:4};
+  if(!isNaN(c.revAch)&&c.revAch>=100&&!isNaN(c.profAch)&&c.profAch>=100)return{label:"Target achieved ✓",cls:"g",rank:0};
+  // "Missed target" only once the month is actually OVER (a past calendar month, or every day filled) —
+  // not merely because a few days were entered. (weeksFilled here counts filled DAYS in the date-based model.)
+  const now=new Date(), curM=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  const monthOver=(d.month&&d.month<curM)||(c.daysInMonth&&c.daysFilled>=c.daysInMonth);
+  if(monthOver)return{label:"Missed target",cls:"r",rank:3};
+  const keep=!isNaN(c.revAch)&&!isNaN(c.expectedPace)&&c.revAch>=c.expectedPace*0.9;
+  return keep?{label:"On track",cls:"a",rank:1}:{label:"Behind",cls:"r",rank:2};}
+async function renderOverview(){
+  const el=document.getElementById("view-overview");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const rows=await (await api("GET","/api/overview/"+month)).json();
+  let items=rows.map(r=>{const c=computeMonth(r.data);return{user:r.user,data:r.data,c,st:teamStatus(c,r.data)};});
+  if(verticalFilter) items=items.filter(i=>(i.user.vertical||"")===verticalFilter);
+  items.sort((a,b)=>a.st.rank-b.st.rank||a.user.name.localeCompare(b.user.name));
+  if(!items.length){el.innerHTML=`<div class="empty"><h3>No teams${verticalFilter?" in "+esc(verticalFilter):""}</h3><p>${me.role==="admin"?'Add accounts from the <b>Users</b> tab.':'You have no team members yet.'}</p></div>`;return;}
+  const cnt=r=>items.filter(i=>i.st.rank===r).length;
+  el.innerHTML=`<div class="flex-between" style="margin-bottom:16px"><div><div style="font-size:18px;font-weight:700">${me.role==="leader"?"My team":"All teams"}${verticalFilter?" · "+esc(verticalFilter):""} · ${monthLabel(month)}</div>
+    <div class="muted">Click a card to open full dashboard</div></div>
+    <div class="row"><span class="pill g">${cnt(0)} achieved</span><span class="pill a">${cnt(1)} on track</span><span class="pill r">${cnt(2)+cnt(3)} behind</span></div></div>
+    <div class="grid cards">${items.map(overviewCard).join("")}</div>`;
+}
+function overviewCard(i){const c=i.c,w=isNaN(c.revAch)?0:Math.min(c.revAch,100),gs=i.data.goalStatus||"draft";
+  const gt=gs==="pending_leader"||gs==="pending_admin"?'<span class="pill a" style="margin-left:6px">goals pending</span>':gs==="rejected"?'<span class="pill r" style="margin-left:6px">goals rejected</span>':"";
+  return `<div class="card" style="cursor:pointer" onclick="jumpUser(${i.user.id})"><div class="k">${esc(i.user.name)}<span class="pill ${i.st.cls}">${i.st.label}</span></div>
+    <div class="sub" style="margin:-2px 0 8px">${i.user.vertical?`<span class="pill n">${esc(i.user.vertical)}</span>`:""}${i.user.role==="leader"?' <span class="pill n">leader</span>':""}${gt}</div>
+    <div class="v">${isNaN(c.revAch)?"—":pct(c.revAch)}</div><div class="sub">revenue vs target · profit ${isNaN(c.profAch)?"—":pct(c.profAch)}</div>
+    <div class="bar"><span style="width:${w}%;background:${barColor(c.revAch)}"></span></div>
+    <div class="sub" style="margin-top:8px">Spend ${money(c.spend)}${i.data.goalSpend?` / ${money(i.data.goalSpend)}`:""} · ${c.daysFilled||0}/${c.daysInMonth||i.data.weeks} days</div></div>`;}
+async function jumpUser(id){ await flushSave();  // persist any pending debounced edit BEFORE switching context, else it's lost (was BUG-29)
+  if(!selectable.find(u=>u.id===id))selectable.push({id,name:"User "+id}); viewUser=Number(id);
+  verticalFilter="";subcatFilter="";const vsl=document.getElementById("vertSel");if(vsl)vsl.value="";  // clear stale filter (was BUG-21/24)
+  fillTeamSel();await loadData();setTab("dash"); }
+
+/* ============ Approvals ============ */
+async function renderApprovals(){
+  const el=document.getElementById("view-approvals");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const list=await (await api("GET","/api/approvals")).json();
+  let pv=[]; if(me.role==="admin"){ try{ pv=await (await api("GET","/api/verticals/pending")).json(); }catch(e){} }
+  let er=[]; try{ er=await (await api("GET","/api/edit-requests")).json(); }catch(e){}
+  let html="";
+  if(er.length){
+    html+=`<h2 class="sec" style="margin-top:0">Edit requests (${er.length})</h2>
+    <div class="hint">These members requested permission to edit a saved date (with a reason). You <b>or</b> the admin can approve — add a reason for your approval if you like. Approving lets them edit that date once.</div>
+    <div class="row" style="margin-bottom:10px"><input id="edRemark" placeholder="Reason for approval (optional — applies to what you approve)" style="flex:1;min-width:220px">
+      <button class="btn good" onclick="approveAllEdits()">✓ Approve all (${er.length})</button></div>
+    <table><thead><tr><th>Member</th><th>Date</th><th>Reason given</th><th></th></tr></thead><tbody>
+    ${er.map(x=>`<tr><td>${esc(x.user_name||"")}</td><td>${dLabel(x.month,x.day+1)}${x.vertical?` <span class="pill n">${esc(x.vertical)}</span>`:""}<div class="muted" style="font-size:11px">${monthLabel(x.month)}</div></td>
+      <td class="muted">${x.reason?esc(x.reason):"—"}</td>
+      <td class="right" style="white-space:nowrap"><button class="btn good sm" onclick="approveEdit(${x.id})">Approve</button>
+      <button class="btn danger sm" onclick="rejectEdit(${x.id})">Reject</button></td></tr>`).join("")}</tbody></table>`;
+  }
+  if(pv.length){
+    html+=`<h2 class="sec" style="margin-top:0">New vertical requests (${pv.length})</h2>
+    <table><thead><tr><th>Vertical</th><th>Requested by</th><th></th></tr></thead><tbody>
+    ${pv.map(v=>`<tr><td><b>${esc(v.name)}</b></td><td class="muted">${esc(v.requested_by_name||"")}</td>
+      <td class="right" style="white-space:nowrap"><button class="btn good sm" onclick="approveVertical('${encodeURIComponent(v.name)}')">Approve</button>
+      <button class="btn danger sm" onclick="rejectVertical('${encodeURIComponent(v.name)}')">Reject</button></td></tr>`).join("")}</tbody></table>`;
+  }
+  if(list.length){
+    html+=`<h2 class="sec">Goal approvals (${list.length})</h2>
+    <div class="hint">${me.role==="leader"?"Your team submitted goals. Approve them (they then go to the admin) or reject with a remark.":"Goals waiting for final approval."}</div>
+    <table><thead><tr><th>Person</th><th>Vertical</th><th>Month</th><th class="right">Spend</th><th class="right">Revenue</th><th class="right">Profit</th><th></th></tr></thead><tbody>
+    ${list.map(a=>{
+      const rv = a.rowVertical || '';
+      const vLabel = rv ? `<span class="pill n">${esc(rv)}</span>` : (a.user.vertical ? `<span class="pill n">${esc(a.user.vertical)}</span>` : '—');
+      const rvEnc = encodeURIComponent(rv);
+      return `<tr><td>${esc(a.user.name)}<div class="muted" style="font-size:11px">${a.user.role||''}</div></td>
+      <td>${vLabel}</td><td>${monthLabel(a.month)}</td>
+      <td class="num">${fmt(a.goalSpend)}</td><td class="num">${fmt(a.goalRevenue)}</td><td class="num">${fmt(a.goalProfit)}</td>
+      <td class="right" style="white-space:nowrap"><button class="btn good sm" onclick="approveGoals(${a.user.id},'${a.month}','${rvEnc}')">Approve</button>
+      <button class="btn danger sm" onclick="rejectGoals(${a.user.id},'${a.month}','${rvEnc}')">Reject</button></td></tr>`;
+    }).join('')}</tbody></table>`;
+  }
+  el.innerHTML = html || `<div class="empty"><h3>No pending approvals 🎉</h3><p>When someone submits goals or a new vertical, they'll appear here.</p></div>`;
+}
+async function approveEdit(id){const remark=(document.getElementById("edRemark")||{}).value||"";await api("POST",`/api/edit-requests/${id}/approve`,{remark});await renderApprovals();refreshApprovalBadge();await loadData();render();}
+async function approveAllEdits(){const remark=(document.getElementById("edRemark")||{}).value||"";const er=await (await api("GET","/api/edit-requests")).json();const ids=er.map(x=>x.id);if(!ids.length)return;if(!confirm(`Approve all ${ids.length} edit request(s)?`))return;await api("POST","/api/edit-requests/approve-bulk",{ids,remark});await renderApprovals();refreshApprovalBadge();await loadData();render();}
+async function rejectEdit(id){await api("POST",`/api/edit-requests/${id}/reject`);await renderApprovals();refreshApprovalBadge();}
+async function approveVertical(n){await api("POST",`/api/verticals/${n}/approve`);await loadVerticals();renderApprovals();refreshApprovalBadge();}
+async function rejectVertical(n){if(!confirm("Reject this vertical request?"))return;await api("POST",`/api/verticals/${n}/reject`);renderApprovals();refreshApprovalBadge();}
+async function approveGoals(uid,m,rv){
+  const vq = rv ? `?vertical=${rv}` : '';
+  await api("POST",`/api/months/${uid}/${m}/approve${vq}`);
+  await renderApprovals();
+  refreshApprovalBadge();
+  if(Number(uid)===Number(viewUser)&&m===month) await loadData();
+}
+async function rejectGoals(uid,m,rv){
+  const remark=prompt("Reason for rejection (they will see this):","");
+  if(remark===null) return;
+  const vq = rv ? `?vertical=${rv}` : '';
+  await api("POST",`/api/months/${uid}/${m}/reject${vq}`,{remark});
+  await renderApprovals();
+  refreshApprovalBadge();
+  if(Number(uid)===Number(viewUser)&&m===month) await loadData();
+}
+
+/* ============ My Team (leader distribution) ============ */
+async function renderTeam(){
+  const el=document.getElementById("view-team");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const vf=`?vertical=${encodeURIComponent(verticalFilter||"")}&subcategory=${encodeURIComponent(subcatFilter||"")}`;
+  const team=await (await api("GET",`/api/team/${me.id}/${month}`+vf)).json();
+  const isMgr=me.role==="manager";
+  if(!team.length){el.innerHTML=`<div class="empty"><h3>No team members${verticalFilter?" in "+esc(verticalFilter):""}</h3><p>${isMgr?"Add members from the Users tab (under you or your leaders).":"Add members from the Users tab."}</p></div>`;return;}
+  const totalR=sum(team,t=>t.data.goalRevenue), totalS=sum(team,t=>t.data.goalSpend), totalP=sum(team,t=>t.data.goalProfit);
+  el.innerHTML=`<div class="hint">Distribute targets to your team${verticalFilter?" ("+esc(verticalFilter)+")":""}. ${isMgr?"Targets set by a manager are auto-approved.":"When you save, the member's goal goes to the admin for approval."} The allocated total is shown below.</div>
+  <div class="grid cards" style="margin-bottom:16px">
+    ${simple("Members",String(team.length),verticalFilter?"in "+esc(verticalFilter):"total")}
+    ${simple("Allocated spend",money(totalS),"budget")}
+    ${simple("Allocated revenue",money(totalR),"target")}
+    ${simple("Allocated profit",money(totalP),"target")}
+  </div>
+  <table><thead><tr><th>Member</th><th>Vertical</th><th>Status</th><th>Spend</th><th>Revenue</th><th>Profit</th><th></th></tr></thead><tbody>
+  ${team.map(t=>`<tr>
+    <td>${esc(t.user.name)}${t.user.subcategory?` <span class="pill n" style="font-size:10px">${esc(t.user.subcategory)}</span>`:""}</td>
+    <td>${t.user.vertical?`<span class="pill n">${esc(t.user.vertical)}</span>`:"—"}</td>
+    <td>${goalStatusPill(t.data.goalStatus)}</td>
+    <td><input type="number" id="ts_${t.user.id}" value="${t.data.goalSpend||""}"></td>
+    <td><input type="number" id="tr_${t.user.id}" value="${t.data.goalRevenue||""}"></td>
+    <td><input type="number" id="tp_${t.user.id}" value="${t.data.goalProfit||""}"></td>
+    <td class="right"><button class="btn primary sm" onclick="assignTarget(${t.user.id},'${encodeURIComponent(verticalFilter || t.user.vertical || '')}')">Assign</button></td></tr>`).join("")}
+  </tbody></table>`;
+}
+function goalStatusPill(st){const m={pending_leader:["a","pending you"],pending_admin:["a","pending admin"],approved:["g","approved"],rejected:["r","rejected"],draft:["n","not set"]};const x=m[st||"draft"];return `<span class="pill ${x[0]}">${x[1]}</span>`;}
+async function assignTarget(uid, targetV){
+  const body={goalSpend:Number(document.getElementById("ts_"+uid).value)||0,goalRevenue:Number(document.getElementById("tr_"+uid).value)||0,goalProfit:Number(document.getElementById("tp_"+uid).value)||0,weeks:4};
+  const v = targetV ? decodeURIComponent(targetV) : (verticalFilter || "");
+  const vq = v ? `?vertical=${encodeURIComponent(v)}` : "";
+  await api("POST",`/api/months/${uid}/${month}/goals${vq}`,body);
+  renderTeam();
+}
+
+/* ============ Reports ============ */
+function destroyCharts(){Object.values(charts).forEach(c=>{try{c.destroy();}catch(e){}});charts={};}
+async function renderReports(){
+  destroyCharts();
+  const el=document.getElementById("view-reports");
+  el.innerHTML=`<h2 class="sec" style="margin-top:0">${esc(subjectLabel())} — monthly trend</h2>
+    <div class="chartbox"><canvas id="trendChart" height="90"></canvas></div>
+    ${me.role!=="member"?`<h2 class="sec">Vertical roll-up · ${monthLabel(month)}</h2><div id="vertBox" class="chartbox"><canvas id="vertChart" height="80"></canvas></div>`:""}
+    <div class="flex-between" style="align-items:baseline"><h2 class="sec">Leaderboard · ${monthLabel(month)}</h2>
+      <div><label class="muted" style="font-size:12px;margin-right:6px">Compare vertical:</label><select id="lbVertSel" onchange="renderLeaderboard()" style="width:auto"></select></div></div>
+    <div id="lbBox"></div>
+    <h2 class="sec">Why targets missed (reason analysis)</h2><div id="reasonBox"></div>`;
+  // trend
+  const tr=await (await api("GET",`/api/report/trend/${viewUser}`+mvq())).json();
+  const labels=tr.map(x=>x.month);
+  const dsets=[ds("Spend",tr.map(x=>x.spend),"#f5a623")];
+  if(showRev()) dsets.push(ds("Revenue",tr.map(x=>x.revenue),"#4f8cff"));
+  if(showProf()) dsets.push(ds("Profit",tr.map(x=>x.profit),"#2ecc71"));
+  charts.trend=new Chart(document.getElementById("trendChart"),{type:"line",data:{labels,datasets:dsets},options:chartOpts()});
+  // vertical
+  if(me.role!=="member"){
+    const v=await (await api("GET",`/api/report/vertical/${month}`)).json();
+    const vv=v.filter(x=>!x.sub && (x.spend||x.revenue||x.profit));
+    if(vv.length) charts.vert=new Chart(document.getElementById("vertChart"),{type:"bar",data:{labels:vv.map(x=>x.vertical),
+      datasets:[ds("Revenue",vv.map(x=>x.revenue),"#4f8cff",true),ds("Profit",vv.map(x=>x.profit),"#2ecc71",true)]},options:chartOpts()});
+    else document.getElementById("vertBox").innerHTML='<div class="muted">No vertical data yet.</div>';
+  }
+  // leaderboard (grouped by role, with a local vertical picker to compare)
+  const lbSel=document.getElementById("lbVertSel");
+  if(lbSel){ lbSel.innerHTML=`<option value="">All verticals</option>`+(verticalOptions.length?verticalOptions:["CPS","Nutra","iGaming","Pay Per Call","MetAds"]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(""); lbSel.value=verticalFilter||""; }
+  await renderLeaderboard();
+  // reasons
+  const rs=await (await api("GET","/api/report/reasons")).json();
+  document.getElementById("reasonBox").innerHTML=rs.length?`<table><thead><tr><th>Reason</th><th class="right">Times</th></tr></thead><tbody>
+    ${rs.map(r=>`<tr><td>${esc(r.reason)}</td><td class="num">${r.count}</td></tr>`).join("")}</tbody></table>`:'<div class="muted">No miss-reasons recorded yet.</div>';
+}
+function toggleLbMembers(pid){ document.querySelectorAll('tr[data-mgr="'+pid+'"]').forEach(r=>{ r.style.display = (r.style.display==="none"?"":"none"); }); }
+async function renderLeaderboard(){
+  const box=document.getElementById("lbBox"); if(!box)return;
+  const sel=document.getElementById("lbVertSel"); const vf=sel?sel.value:(verticalFilter||"");
+  const lb=await (await api("GET",`/api/report/leaderboard/${month}?vertical=${encodeURIComponent(vf||"")}`)).json();
+  const sr=showRev(), sp=showProf();
+  const lbTable=(rows,withBreakdown)=>`<table><thead><tr><th>#</th><th>Name</th><th>Vertical</th>${sr?'<th class="right">Rev%</th>':""}${sp?'<th class="right">Profit%</th>':""}${sr?'<th class="right">Score</th>':""}</tr></thead><tbody>
+    ${rows.map((p,i)=>{ let h=`<tr><td>${i+1}</td><td>${esc(p.name)}${(withBreakdown&&p.memberCount)?` <a href="#" onclick="toggleLbMembers(${p.id});return false" style="font-size:11px;text-decoration:none">▾ ${p.memberCount}</a>`:""}</td><td>${p.vertical?esc(p.vertical):"—"}</td>
+      ${sr?`<td class="num">${p.revAch==null?"—":pct(p.revAch)}</td>`:""}${sp?`<td class="num">${p.profAch==null?"—":pct(p.profAch)}</td>`:""}
+      ${sr?`<td class="num"><span class="pill ${statusClass(p.score)}">${p.score==null?"—":Math.round(p.score)}</span></td>`:""}</tr>`;
+      if(withBreakdown&&p.members) p.members.forEach(m=>{ h+=`<tr data-mgr="${p.id}" style="display:none;background:var(--panel2)"><td></td><td style="padding-left:22px" class="muted">↳ ${esc(m.name)}</td><td class="muted">${m.vertical?esc(m.vertical):"—"}</td>${sr?`<td class="num muted">${m.revAch==null?"—":pct(m.revAch)}</td>`:""}${sp?`<td class="num muted">${m.profAch==null?"—":pct(m.profAch)}</td>`:""}${sr?`<td class="num muted">${m.score==null?"—":Math.round(m.score)}</td>`:""}</tr>`; });
+      return h; }).join("")}</tbody></table>`;
+  const lbGroups=[["manager","Managers — team totals (click ▾ to see members)"],["leader","Leaders — team totals (click ▾ to see members)"],["member","Members"]];
+  let lbHtml="";
+  lbGroups.forEach(([role,label])=>{ const rows=lb.filter(p=>p.role===role).sort((a,b)=>(b.score??-1)-(a.score??-1)); if(rows.length) lbHtml+=`<div style="font-weight:650;margin:12px 2px 6px;font-size:13px;color:var(--muted)">${label}</div>${lbTable(rows, role!=="member")}`; });
+  box.innerHTML=lbHtml||'<div class="muted">No data.</div>';
+}
+const ds=(label,d,color,fill)=>({label,data:d,borderColor:color,backgroundColor:fill?color+"cc":color+"33",tension:.3,fill:!!fill,borderWidth:2,pointRadius:3});
+const chartOpts=()=>({responsive:true,plugins:{legend:{labels:{color:"#6b7280"}}},scales:{x:{ticks:{color:"#6b7280"},grid:{color:"#e5e7eb"}},y:{ticks:{color:"#6b7280"},grid:{color:"#e5e7eb"}}}});
+
+/* ============ Company (admin) ============ */
+async function renderCompany(){
+  destroyCharts();
+  const el=document.getElementById("view-company");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const d=await (await api("GET",`/api/report/company/${month}`)).json();
+  const c=d.cur;
+  el.innerHTML=`<div style="font-size:18px;font-weight:700;margin-bottom:14px">Company overview · ${monthLabel(month)}</div>
+  <div class="grid cards">
+    ${simple("Total spend",money(Math.round(c.spend)),"across all members")}
+    ${simple("Total revenue",money(Math.round(c.revenue)),d.revGrowth==null?"":`${d.revGrowth>=0?"▲":"▼"} ${pct(Math.abs(d.revGrowth))} MoM`)}
+    ${simple("Ad profit",money(Math.round(c.profit)),"revenue − ad spend")}
+    ${simple("Expenses",money(Math.round(c.expenses||0)),"proxies, domains, tools")}
+    ${simple("Net profit",money(Math.round(c.netProfit!=null?c.netProfit:c.profit)),d.profitGrowth==null?"after costs":`after costs · ${d.profitGrowth>=0?"▲":"▼"} ${pct(Math.abs(d.profitGrowth))} MoM`)}
+    ${simple("Blended ROAS",d.blendedRoas==null?"—":(Math.round(d.blendedRoas*100)/100)+"x","revenue ÷ spend")}
+  </div>
+  <div class="grid cards" style="margin-top:14px">
+    ${kpi("Revenue vs target",money(Math.round(c.revenue)),`target ${money(Math.round(c.goalRevenue))}`,c.goalRevenue?c.revenue/c.goalRevenue*100:NaN,"")}
+    ${kpi("Profit vs target",money(Math.round(c.profit)),`target ${money(Math.round(c.goalProfit))}`,c.goalProfit?c.profit/c.goalProfit*100:NaN,"")}
+    ${kpi("Spend vs budget",money(Math.round(c.spend)),`budget ${money(Math.round(c.goalSpend))}`,c.goalSpend?c.spend/c.goalSpend*100:NaN,"")}
+  </div>
+  <h2 class="sec">Profit by vertical · ${monthLabel(month)}</h2><div id="vertTable"></div>
+  <div class="chartbox" style="margin-top:14px"><canvas id="coVert" height="80"></canvas></div>`;
+  const v=await (await api("GET",`/api/report/vertical/${month}`)).json();
+  const NP=x=>(x.netProfit!=null?x.netProfit:x.profit);
+  const verts=v.filter(x=>!x.sub).sort((a,b)=>NP(b)-NP(a));
+  const tot=verts.reduce((a,x)=>({spend:a.spend+x.spend,revenue:a.revenue+x.revenue,profit:a.profit+x.profit,expenses:a.expenses+(x.expenses||0),net:a.net+NP(x)}),{spend:0,revenue:0,profit:0,expenses:0,net:0});
+  const rowFor=(x,isSub)=>{const e=x.expenses||0,np=NP(x);return `<tr><td style="${isSub?'padding-left:26px':''}">${isSub?'<span class="muted">↳ '+esc(x.sub)+'</span>':'<b>'+esc(x.vertical)+'</b>'}</td>
+      <td class="num">${money(Math.round(x.spend))}</td><td class="num">${money(Math.round(x.revenue))}</td>
+      <td class="num" style="color:${x.profit>=0?'var(--green)':'var(--red)'}">${money(Math.round(x.profit))}</td>
+      <td class="num" style="color:${e?'var(--red)':'var(--muted)'}">${e?"−"+money(Math.round(e)):"—"}</td>
+      <td class="num" style="font-weight:700;color:${np>=0?'var(--green)':'var(--red)'}">${money(Math.round(np))}</td></tr>`;};
+  const body=verts.map(x=>rowFor(x,false)+v.filter(s=>s.sub&&s.vertical===x.vertical).map(s=>rowFor(s,true)).join("")).join("");
+  document.getElementById("vertTable").innerHTML = verts.length?`<table><thead><tr><th>Vertical</th><th class="right">Spend</th><th class="right">Revenue</th><th class="right">Ad profit</th><th class="right">Expenses</th><th class="right">Net profit</th></tr></thead><tbody>
+    ${body}
+    <tr style="font-weight:750;background:var(--panel2)"><td>ALL VERTICALS</td><td class="num">${money(Math.round(tot.spend))}</td><td class="num">${money(Math.round(tot.revenue))}</td>
+      <td class="num" style="color:var(--green)">${money(Math.round(tot.profit))}</td><td class="num" style="color:${tot.expenses?'var(--red)':'var(--muted)'}">${tot.expenses?"−"+money(Math.round(tot.expenses)):"—"}</td><td class="num" style="color:${tot.net>=0?'var(--green)':'var(--red)'}">${money(Math.round(tot.net))}</td></tr>
+    </tbody></table>`:'<div class="muted">No verticals yet.</div>';
+  const cv=verts.filter(x=>!x.companyWide && (x.spend||x.revenue||x.profit));
+  if(cv.length) charts.coVert=new Chart(document.getElementById("coVert"),{type:"bar",data:{labels:cv.map(x=>x.vertical),
+    datasets:[ds("Spend",cv.map(x=>x.spend),"#f5a623",true),ds("Revenue",cv.map(x=>x.revenue),"#4f8cff",true),ds("Net profit",cv.map(x=>NP(x)),"#2ecc71",true)]},options:chartOpts()});
+}
+
+/* ============ Feedback (comments + reviews + self-review) ============ */
+async function renderFeedback(){
+  const el=document.getElementById("view-feedback");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const [comments,rev]=await Promise.all([
+    (await api("GET",`/api/comments/${viewUser}/${month}`)).json(),
+    (await api("GET",`/api/reviews/${viewUser}/${month}`)).json()]);
+  const canRate = me.role==="admin" || (me.role==="leader" && !isSelf());
+  const canSelf = isSelf() || me.role==="admin";
+  el.innerHTML=`<div style="font-size:18px;font-weight:700;margin-bottom:4px">${esc(subjectLabel())} · ${monthLabel(month)}</div>
+  <div class="muted" style="margin-bottom:16px">Feedback, review &amp; self-review</div>
+  <h2 class="sec" style="margin-top:0">Self-review</h2>
+  <div class="card">${canSelf?`<textarea id="selfR" rows="3" placeholder="What went well, what didn't...">${esc(rev.selfReview||"")}</textarea>
+    <div style="margin-top:10px"><button class="btn primary sm" onclick="saveSelf()">Save self-review</button></div>`:`<div>${rev.selfReview?esc(rev.selfReview):'<span class="muted">Not written yet.</span>'}</div>`}</div>
+  <h2 class="sec">Manager ratings &amp; feedback</h2>
+  ${canRate?`<div class="card" style="margin-bottom:12px"><div class="row" style="align-items:center">
+    <div class="field" style="width:120px;margin:0"><label>Rating (1–5)</label><select id="rvRate"><option value="">—</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join("")}</select></div>
+    <div class="field" style="flex:1;margin:0"><label>Feedback</label><input id="rvText" placeholder="What went well / to improve"></div></div>
+    <div style="margin-top:10px"><button class="btn primary sm" onclick="saveReview()">Add rating</button></div></div>`:""}
+  ${rev.reviews.length?rev.reviews.map(r=>`<div class="note-item"><div class="meta"><span>${esc(r.author_name||"")} · ${(r.created_at||"").slice(0,10)}</span><span class="stars">${r.rating?"★".repeat(r.rating)+"☆".repeat(5-r.rating):""}</span></div><div>${esc(r.text||"")}</div></div>`).join(""):'<div class="muted">No ratings yet.</div>'}
+  <h2 class="sec">Weekly / general feedback thread</h2>
+  <div class="card" style="margin-bottom:12px"><div class="row"><select id="fbWeek" style="width:140px"><option value="">General</option>${(data.weekly||[]).map((w,i)=>`<option value="${i}">Week ${i+1}</option>`).join("")}</select>
+    <input id="fbText" style="flex:1" placeholder="Write feedback / reply..."><button class="btn primary" onclick="addComment()">Send</button></div></div>
+  ${comments.length?[...comments].reverse().map(c=>`<div class="note-item"><div class="meta"><span><b>${esc(c.author_name||"")}</b>${c.week_index!=null?` · Week ${c.week_index+1}`:""}</span><span>${(c.created_at||"").slice(0,16).replace("T"," ")}</span></div><div>${esc(c.text)}</div></div>`).join(""):'<div class="muted">No feedback yet.</div>'}`;
+}
+async function saveSelf(){await api("POST",`/api/selfreview/${viewUser}/${month}`,{text:document.getElementById("selfR").value});renderFeedback();}
+async function saveReview(){const rating=document.getElementById("rvRate").value,text=document.getElementById("rvText").value.trim();if(!rating&&!text){alert("Rating ya feedback do.");return;}await api("POST",`/api/reviews/${viewUser}/${month}`,{rating,text});renderFeedback();}
+async function addComment(){const text=document.getElementById("fbText").value.trim();if(!text)return;const wk=document.getElementById("fbWeek").value;await api("POST",`/api/comments/${viewUser}/${month}`,{weekIndex:wk===""?null:Number(wk),text});renderFeedback();}
+
+/* ============ Appraisal ============ */
+async function renderAppraisal(){
+  destroyCharts();
+  const el=document.getElementById("view-appraisal");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const d=await (await api("GET",`/api/appraisal/${viewUser}`)).json();
+  const ms=d.months.filter(m=>m.spend||m.revenue||m.profit||m.goalRevenue);
+  const revA=avg(ms.map(m=>m.goalRevenue?m.revenue/m.goalRevenue*100:NaN));
+  const profA=avg(ms.map(m=>m.goalProfit?m.profit/m.goalProfit*100:NaN));
+  const spendD=avg(ms.map(m=>m.goalSpend?(m.spend<=m.goalSpend?100:Math.max(0,100-((m.spend-m.goalSpend)/m.goalSpend*100))):NaN));
+  const score=avg([revA,profA,spendD].filter(v=>!isNaN(v)));
+  const hit=ms.filter(m=>m.goalRevenue&&m.revenue>=m.goalRevenue&&m.goalProfit&&m.profit>=m.goalProfit).length;
+  const totalProfit=sum(ms,m=>m.profit);
+  const avgRating=avg(d.reviews.filter(r=>r.rating).map(r=>r.rating));
+  el.innerHTML=`<div class="flex-between" style="margin-bottom:14px"><div><div style="font-size:20px;font-weight:750">${esc(d.user.name)}</div>
+    <div class="muted">${esc(d.user.role)}${d.user.vertical?" · "+esc(d.user.vertical):""}</div></div>
+    <button class="btn ghost sm no-print" onclick="window.print()">Print</button></div>
+  <div class="grid cards">
+    <div class="card"><div class="k">Overall score</div><div class="score-ring"><div class="ring" style="background:${ringBg(score)}">${isNaN(score)?"—":Math.round(score)}</div>
+      <div class="muted" style="font-size:12px">rev/profit/budget<br>ka average</div></div></div>
+    ${simple("Target hit-rate",`${hit} / ${ms.length}`,"months both rev+profit hit")}
+    ${simple("Total profit contributed",fmt(Math.round(totalProfit)),"across all months")}
+    ${simple("Avg manager rating",isNaN(avgRating)?"—":(Math.round(avgRating*10)/10)+" ★","from reviews")}
+    ${simple("Avg revenue achv",isNaN(revA)?"—":pct(revA),"vs targets")}
+    ${simple("Avg profit achv",isNaN(profA)?"—":pct(profA),"vs targets")}
+  </div>
+  <h2 class="sec">Performance trend</h2><div class="chartbox"><canvas id="apChart" height="90"></canvas></div>
+  <h2 class="sec">Month-by-month</h2>
+  <table><thead><tr><th>Month</th><th class="right">Spend/Budget</th><th class="right">Rev vs target</th><th class="right">Profit vs target</th><th class="right">ROAS</th></tr></thead><tbody>
+  ${ms.map(m=>{const ra=m.goalRevenue?m.revenue/m.goalRevenue*100:NaN,pa=m.goalProfit?m.profit/m.goalProfit*100:NaN,ro=m.spend?m.revenue/m.spend:NaN;
+    return `<tr><td>${monthLabel(m.month)}</td><td class="num">${fmt(m.spend)} <span class="muted">/ ${fmt(m.goalSpend)}</span></td>
+    <td class="num"><span class="pill ${statusClass(ra)}">${isNaN(ra)?"—":pct(ra)}</span></td><td class="num"><span class="pill ${statusClass(pa)}">${isNaN(pa)?"—":pct(pa)}</span></td>
+    <td class="num">${isNaN(ro)?"—":(Math.round(ro*100)/100)+"x"}</td></tr>`;}).join("")||`<tr><td colspan="5" class="muted">No data.</td></tr>`}</tbody></table>
+  <h2 class="sec">Manager feedback</h2>
+  ${d.reviews.length?d.reviews.map(r=>`<div class="note-item"><div class="meta"><span>${esc(r.author_name||"")} · ${monthLabel(r.month)}</span><span class="stars">${r.rating?"★".repeat(r.rating):""}</span></div><div>${esc(r.text||"")}</div></div>`).join(""):'<div class="muted">No manager feedback yet.</div>'}
+  <div class="hint" style="margin-top:16px"><b>Appraisal criteria:</b> Target achievement (revenue/profit/ROAS/margin), consistency &amp; discipline, total profit contributed, growth trend, communication &amp; ownership (manager rating), and for leaders, team performance.</div>`;
+  if(ms.length) charts.ap=new Chart(document.getElementById("apChart"),{type:"line",data:{labels:ms.map(m=>m.month),
+    datasets:[ds("Revenue",ms.map(m=>m.revenue),"#4f8cff"),ds("Profit",ms.map(m=>m.profit),"#2ecc71")]},options:chartOpts()});
+}
+
+/* ============ Users (admin) ============ */
+function userVertsHtml(u){
+  let base="—";
+  if((u.role==="manager"||u.role==="leader")&&u.verticals){ try{ const vs=JSON.parse(u.verticals); if(vs.length) base=vs.map(v=>`<span class="pill n">${esc(v)}</span>`).join(" "); }catch(e){} }
+  else base=u.vertical?`<span class="pill n">${esc(u.vertical)}</span>`:"—";
+  if(u.subcategory) base=(base==="—"?"":base+" ")+`<span class="pill a" style="font-size:10px">${esc(u.subcategory)}</span>`;
+  return base;
+}
+async function renderUsers(){
+  const us=await (await api("GET","/api/users")).json();
+  const roleName={admin:'<span class="pill a">admin</span>',manager:'<span class="pill a">manager</span>',leader:'<span class="pill n">leader</span>',member:'<span class="pill n">member</span>'};
+  const hint = me.role==="admin"?"Admin › Manager › Leader › Member. Admin can create anyone."
+    : me.role==="manager"?"You can create leaders and members. Place each member under one of your leaders."
+    : "You can create members for your team (they'll be placed under you automatically).";
+  document.getElementById("view-users").innerHTML=`<div class="flex-between" style="margin-bottom:14px"><h2 class="sec" style="margin:0">Accounts (${us.length})</h2>
+    <button class="btn primary" onclick="openUserModal()">Add account</button></div>
+  <div class="hint">${hint}</div>
+  ${us.length?`<table><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Vertical</th><th>Reports to</th><th></th></tr></thead><tbody>
+  ${us.map(u=>`<tr${u.active===0?' style="opacity:.5"':''}><td>${esc(u.name)}${u.active===0?' <span class="pill r" style="font-size:10px">deactivated</span>':''}</td><td class="muted">${esc(u.username)}</td>
+    <td>${roleName[u.role]||u.role}</td>
+    <td>${userVertsHtml(u)}</td>
+    <td>${u.role==="member"?(u.leader_name?esc(u.leader_name):"—"):u.role==="leader"?(u.manager_name?esc(u.manager_name)+" (mgr)":"—"):"—"}</td>
+    <td class="right" style="white-space:nowrap">${u.active===0
+      ? `<button class="btn good sm" onclick="reactivateUser(${u.id})">Restore</button>`
+      : `<button class="btn sm" onclick='openUserModal(${JSON.stringify(u).replace(/'/g,"&#39;")})'>Edit</button>
+    <button class="btn sm" onclick="resetPwd(${u.id},'${esc(u.username)}')">Reset pw</button>
+    <button class="btn danger sm" onclick="delUser(${u.id})">Deactivate</button>`}</td></tr>`).join("")}</tbody></table>`
+  :`<div class="empty"><h3>No accounts yet</h3><p>Add one above.</p></div>`}`;
+}
+function fillLeaderSelect(sel){ document.getElementById("nuLeader").innerHTML=`<option value="">— select —</option>`+leaders.map(l=>`<option value="${l.id}" ${sel==l.id?"selected":""}>${esc(l.name)}${l.role?" — "+l.role:""}${l.vertical?" ("+esc(l.vertical)+")":""}</option>`).join(""); }
+function fillManagerSelect(sel){ document.getElementById("nuManager").innerHTML=`<option value="">— none —</option>`+managers.map(m=>`<option value="${m.id}" ${sel==m.id?"selected":""}>${esc(m.name)}</option>`).join(""); }
+function onRoleChange(){
+  const r=document.getElementById("nuRole").value;
+  document.getElementById("nuLeaderWrap").style.display = (r==="member" && (me.role==="admin"||me.role==="manager")) ? "" : "none";
+  document.getElementById("nuManagerWrap").style.display = (r==="leader" && me.role==="admin") ? "" : "none";
+  document.getElementById("permBox").style.display = (r==="member") ? "" : "none";  // access control only for members
+  document.getElementById("nuVertMultiWrap").style.display = (r==="manager"||r==="member"||r==="leader") ? "" : "none";  // multi-vertical for managers, leaders & members
+  document.getElementById("nuVertField").style.display = (r==="manager"||r==="member"||r==="leader") ? "none" : "";
+  document.getElementById("nuSubcatWrap").style.display = (r==="member") ? "" : "none";  // sub-category for members
+}
+async function openUserModal(u){
+  document.getElementById("userErr").textContent="";
+  editingUserId = u&&u.id ? u.id : null;
+  document.getElementById("userModalTitle").textContent = editingUserId?"Edit account":"Add account";
+  document.getElementById("userSaveBtn").textContent = editingUserId?"Save changes":"Create account";
+  // role options depend on creator; when editing keep the target's role visible
+  let opts=(ROLE_OPTS[me.role]||[["member","Member"]]).slice();
+  if(u && !opts.find(o=>o[0]===u.role)) opts.unshift([u.role, u.role[0].toUpperCase()+u.role.slice(1)]);
+  const roleSel=document.getElementById("nuRole");
+  roleSel.innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join("");
+  roleSel.value=u?u.role:opts[0][0];
+  roleSel.disabled = me.role!=="admin";  // only admin can change role
+  nuName.value=u?u.name:""; nuMember.value=u?(u.member||""):""; nuUser.value=u?u.username:""; nuPass.value="";
+  nuUser.disabled=!!editingUserId; document.getElementById("nuPassLabel").textContent=editingUserId?"New password (blank = keep)":"Password";
+  nuVertical.value=u?(u.vertical||""):"";
+  // supervisors (leaders + managers) for member assignment; managers for leader assignment
+  if(me.role==="admin"||me.role==="manager"){ try{ leaders=await (await api("GET","/api/supervisors")).json(); }catch(e){ leaders=[]; } }
+  if(me.role==="admin"){ try{ managers=await (await api("GET","/api/managers")).json(); }catch(e){ managers=[]; } }
+  fillLeaderSelect(u?u.leader_id:null); fillManagerSelect(u?u.manager_id:null);
+  // sub-categories datalist + current value
+  try{ subcats=await (await api("GET","/api/subcategories")).json(); }catch(e){ subcats=[]; }
+  document.getElementById("subcatList").innerHTML=[...new Set(subcats.map(s=>s.name))].map(n=>`<option value="${esc(n)}">`).join("");
+  document.getElementById("nuSubcat").value = u?(u.subcategory||""):"";
+  // permissions (members)
+  let permSel=[]; try{ permSel = u&&u.perm_tabs? JSON.parse(u.perm_tabs):[]; }catch(e){ permSel=[]; }
+  document.getElementById("permTabsWrap").innerHTML = MEMBER_TABS.map(([id,l])=>{
+    const on = !permSel.length || permSel.includes(id);
+    return `<label style="font-weight:400;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" class="permTab" value="${id}" style="width:auto" ${on?"checked":""}> ${l}</label>`;
+  }).join("");
+  document.getElementById("pmShowRev").checked = u? (u.show_revenue!==0) : true;
+  document.getElementById("pmShowProf").checked = u? (u.show_profit!==0) : true;
+  // manager multi-vertical checkboxes
+  let mgrVerts=[]; try{ mgrVerts = u&&u.verticals? JSON.parse(u.verticals):[]; }catch(e){ mgrVerts=[]; }
+  if(u && !mgrVerts.length && u.vertical) mgrVerts=[u.vertical];  // pre-check legacy single vertical
+  document.getElementById("nuVertMulti").innerHTML = (verticalOptions.length?verticalOptions:["CPS","Nutra","iGaming","Coupon","Pay Per Call","MetAds"]).map(v=>
+    `<label style="font-weight:400;display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" class="mgrVert" value="${esc(v)}" style="width:auto" ${mgrVerts.includes(v)?"checked":""}> ${esc(v)}</label>`).join("");
+  onRoleChange();
+  document.getElementById("userModal").classList.add("show");
+}
+async function saveUser(){
+  const err=document.getElementById("userErr");
+  const role=document.getElementById("nuRole").value;
+  const permTabs=[...document.querySelectorAll(".permTab:checked")].map(c=>c.value);
+  const mgrVerts=[...document.querySelectorAll(".mgrVert:checked")].map(c=>c.value);
+  const subcat=(role==="member")?document.getElementById("nuSubcat").value.trim():"";
+  const memberVert=nuVertical.value.trim();
+  const multiVertRole=(role==="manager"||role==="member"||role==="leader");
+  const body={name:nuName.value.trim(),member:nuMember.value.trim(),username:nuUser.value.trim(),password:nuPass.value,role,
+    vertical:(multiVertRole?(mgrVerts[0]||""):memberVert), verticals:(multiVertRole?mgrVerts:[]), subcategory:subcat,
+    leaderId:nuLeader.value?Number(nuLeader.value):null, managerId:nuManager.value?Number(nuManager.value):null,
+    permTabs:(role==="member"?(permTabs.length?permTabs:["dash"]):[]), showRevenue:document.getElementById("pmShowRev").checked, showProfit:document.getElementById("pmShowProf").checked};
+  if(multiVertRole && !mgrVerts.length){document.getElementById("userErr").textContent="Choose at least one vertical.";return;}
+  // register a brand-new sub-category so it shows to others (under member's first vertical)
+  if(subcat && !subcats.some(s=>s.name===subcat)){ try{ await api("POST","/api/subcategories",{name:subcat,vertical:(mgrVerts[0]||"")}); }catch(e){} }
+  if(!body.name){err.textContent="Name required.";return;}
+  if(role==="member" && (me.role==="admin"||me.role==="manager") && !body.leaderId){err.textContent="Choose a leader for the member.";return;}
+  if(editingUserId){
+    const r=await api("PUT",`/api/users/${editingUserId}`,body);
+    if(!r.ok){err.textContent="Failed.";return;}
+    if(body.password){ if(body.password.length<6){err.textContent="Password min 6.";return;} await api("POST",`/api/users/${editingUserId}/password`,{password:body.password}); }
+  } else {
+    if(!body.username||!body.password){err.textContent="Username + password required.";return;}
+    if(body.password.length<6){err.textContent="Password min 6.";return;}
+    const r=await api("POST","/api/users",body);
+    if(r.status===409){err.textContent="Username already taken.";return;}
+    if(r.status===400){const j=await r.json().catch(()=>({}));err.textContent=j.error==="pick_your_leader"?"Place under one of your leaders.":"Missing fields.";return;}
+    if(!r.ok){err.textContent="Not allowed / failed.";return;}
+  }
+  closeModal("userModal"); renderUsers();
+  if(me.role==="admin"||me.role==="manager"){ try{ leaders=await (await api("GET","/api/leaders")).json(); }catch(e){} }
+}
+async function resetPwd(id,uname){const p=prompt("New password for "+uname+" (min 6):");if(p===null)return;if(p.length<6){alert("Too short.");return;}const r=await api("POST",`/api/users/${id}/password`,{password:p});alert(r.ok?"Updated.":"Failed.");}
+async function delUser(id){if(!confirm("Deactivate this account? Its goals & history are kept and can be restored anytime."))return;await api("DELETE",`/api/users/${id}`);renderUsers();}
+async function reactivateUser(id){await api("POST",`/api/users/${id}/reactivate`);renderUsers();}
+
+/* ============ Audit ============ */
+async function renderAudit(){
+  const rows=await (await api("GET","/api/audit")).json();
+  document.getElementById("view-audit").innerHTML=`<div class="flex-between" style="margin-bottom:12px"><div class="hint" style="margin:0;flex:1">Immutable log — who did what, and when. (${rows.length} recent)${me.role==="admin"?" · Also sent to Telegram (if configured)":""}</div>
+  ${me.role==="admin"?`<button class="btn sm" onclick="testTelegram()">📨 Test Telegram</button>`:""}</div>
+  <table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+  ${rows.length?rows.map(r=>`<tr><td class="muted">${(r.ts||"").replace("T"," ")}</td><td>${esc(r.actor_name||"")}</td><td><span class="pill n">${esc(r.action||"")}</span></td><td class="muted">${esc(r.detail||"")}${r.month?" · "+r.month:""}</td></tr>`).join(""):`<tr><td colspan="4" class="muted">No activity yet.</td></tr>`}</tbody></table>`;
+}
+async function testTelegram(){ const r=await (await api("POST","/api/test-telegram")).json(); alert(r.configured?"Test message sent — check your Telegram group.":"Telegram isn't configured yet (set TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID on the server)."); }
+
+/* ============ Coupons ============ */
+async function renderCoupons(){
+  const el=document.getElementById("view-coupons");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const list=await (await api("GET","/api/coupons")).json();
+  const canAdd = me.role==="admin"||me.role==="leader";
+  el.innerHTML=`<div class="flex-between" style="margin-bottom:14px"><h2 class="sec" style="margin:0">Coupons (${list.length})</h2>
+    ${canAdd?`<button class="btn primary" onclick="openCouponModal()">Add coupon</button>`:""}</div>
+  ${canAdd?`<div class="hint">Manage coupon codes — brand/offer, vertical, discount, expiry, assign to a member, and status.</div>`:`<div class="hint">Coupons assigned to you or your vertical.</div>`}
+  ${list.length?`<table><thead><tr><th>Code</th><th>Brand/Offer</th><th>Vertical</th><th>Discount</th><th>Valid till</th><th>Assigned</th><th>Status</th>${canAdd?"<th></th>":""}</tr></thead><tbody>
+  ${list.map(c=>`<tr><td><b>${esc(c.code)}</b></td><td>${esc(c.brand||"—")}</td><td>${c.vertical?`<span class="pill n">${esc(c.vertical)}</span>`:"—"}</td>
+    <td>${esc(c.discount||"—")}</td><td>${c.expiry?esc(c.expiry):"—"}</td><td>${c.assigned_name?esc(c.assigned_name):"—"}</td>
+    <td>${couponStatusPill(c.status)}</td>
+    ${canAdd?`<td class="right" style="white-space:nowrap"><button class="btn sm" onclick='openCouponModal(${JSON.stringify(c).replace(/'/g,"&#39;")})'>Edit</button><button class="btn danger sm" onclick="delCoupon(${c.id})">Del</button></td>`:""}</tr>`).join("")}
+  </tbody></table>`:`<div class="empty"><h3>No coupons yet</h3>${canAdd?"<p>Add one above.</p>":"<p>No coupons assigned to you.</p>"}</div>`}`;
+}
+function couponStatusPill(s){const m={active:["g","active"],paused:["a","paused"],expired:["r","expired"],used:["n","used up"]};const x=m[s]||["n",s||"—"];return `<span class="pill ${x[0]}">${x[1]}</span>`;}
+function assignOptions(sel){
+  const members=selectable.filter(u=>u.id!==me.id||me.role!=="admin");
+  return `<option value="">— none —</option>`+selectable.map(u=>`<option value="${u.id}" ${sel==u.id?"selected":""}>${esc(u.name)}</option>`).join("");
+}
+function openCouponModal(c){
+  document.getElementById("couponErr").textContent="";
+  editingCouponId=c&&c.id?c.id:null;
+  document.getElementById("couponModalTitle").textContent=editingCouponId?"Edit coupon":"Add coupon";
+  document.getElementById("cpSaveBtn").textContent=editingCouponId?"Save changes":"Add coupon";
+  cpCode.value=c?c.code:"";cpBrand.value=c?(c.brand||""):"";cpVertical.value=c?(c.vertical||""):"";cpDiscount.value=c?(c.discount||""):"";
+  cpFrom.value=c?(c.valid_from||""):"";cpExpiry.value=c?(c.expiry||""):"";cpNote.value=c?(c.note||""):"";
+  cpStatus.value=c?(c.status||"active"):"active";
+  document.getElementById("cpAssign").innerHTML=assignOptions(c?c.assigned_to:"");
+  document.getElementById("couponModal").classList.add("show");
+}
+async function saveCoupon(){
+  const err=document.getElementById("couponErr");
+  const body={code:cpCode.value.trim(),brand:cpBrand.value.trim(),vertical:cpVertical.value.trim(),discount:cpDiscount.value.trim(),
+    valid_from:cpFrom.value,expiry:cpExpiry.value,assigned_to:cpAssign.value?Number(cpAssign.value):null,status:cpStatus.value,note:cpNote.value.trim()};
+  if(!body.code){err.textContent="Coupon code required.";return;}
+  if(editingCouponId){ await api("PUT",`/api/coupons/${editingCouponId}`,body); }
+  else { const r=await api("POST","/api/coupons",body); if(!r.ok){err.textContent="Failed.";return;} }
+  closeModal("couponModal");renderCoupons();
+}
+async function delCoupon(id){if(!confirm("Delete this coupon?"))return;await api("DELETE",`/api/coupons/${id}`);renderCoupons();}
+
+/* ============ Expenses (operational costs, per vertical) ============ */
+async function renderExpenses(){
+  const el=document.getElementById("view-expenses"); el.innerHTML=`<div class="muted">Loading…</div>`;
+  const list=await (await api("GET","/api/expenses/"+month)).json();
+  const verts = verticalOptions.length?verticalOptions:["CPS","Nutra","iGaming","Pay Per Call","MetAds"];
+  const vOpts = `<option value="__company__">🏢 Company-wide (overhead)</option>`+verts.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  const catList = ["Domain","Proxy","Tool / Software","Server / VPS","Subscription","Salaries","Other"];
+  const total = list.reduce((a,x)=>a+(Number(x.amount)||0),0);
+  const byV={}; list.forEach(x=>{ (byV[x.vertical||""]=byV[x.vertical||""]||[]).push(x); });
+  let blocks="";
+  Object.keys(byV).sort().forEach(v=>{
+    const rows=byV[v]; const t=rows.reduce((a,x)=>a+(Number(x.amount)||0),0);
+    blocks+=`<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">
+      <div class="flex-between" style="padding:11px 16px;background:var(--panel2)"><b>${v?esc(v):"🏢 Company-wide (overhead)"}</b><span class="muted">Total: <b>${money(t)}</b></span></div>
+      <table><thead><tr><th>Category</th><th class="right">Amount</th><th>Note</th><th>Added by</th><th></th></tr></thead><tbody>
+      ${rows.map(x=>`<tr><td><b>${esc(x.category||"—")}</b></td><td class="num">${money(x.amount)}</td><td class="muted">${esc(x.note||"")}</td>
+        <td class="muted" style="font-size:12px">${esc(x.created_by_name||"")}</td>
+        <td class="right">${(me.role!=="member"||x.created_by===me.id)?`<button class="btn danger sm" onclick="delExpense(${x.id})">✕</button>`:""}</td></tr>`).join("")}
+      </tbody></table></div>`;
+  });
+  el.innerHTML=`<div style="font-size:18px;font-weight:700;margin-bottom:4px">Operational Expenses · ${monthLabel(month)}</div>
+  <div class="hint">Proxy, domain, tool, server jaise kharche yahan add karo — har expense kisi <b>vertical</b> se juda, ya <b>Company-wide (overhead)</b> (jaise salaries) jo total net profit se ghate. Company View me sab reflect hoga. (Month upar se badlo.)</div>
+  <div class="card" style="max-width:760px;margin-bottom:18px">
+    <div class="row">
+      <div class="field" style="flex:1;min-width:150px"><label>Vertical</label><select id="exVert">${vOpts}</select></div>
+      <div class="field" style="flex:1;min-width:140px"><label>Category</label><input id="exCat" list="exCatList" placeholder="Domain / Proxy…"><datalist id="exCatList">${catList.map(c=>`<option value="${c}">`).join("")}</datalist></div>
+      <div class="field" style="flex:0 0 130px"><label>Amount ($)</label><input id="exAmt" type="number" placeholder="0"></div>
+    </div>
+    <div class="field"><label>Note (optional)</label><input id="exNote" placeholder="e.g. godaddy — 3 domains"></div>
+    <div class="flex-between"><button class="btn primary" onclick="addExpense()">Add expense</button>
+    ${me.role==="admin"?`<span><button class="btn sm" onclick="document.getElementById('salaryFile').click()">📥 Import salaries (CSV)</button><input type="file" id="salaryFile" accept=".csv,text/csv" style="display:none" onchange="onSalaryFile(event)"></span>`:""}</div>
+  </div>
+  <div class="flex-between" style="margin:6px 2px 10px"><h2 class="sec" style="margin:0">This month's expenses</h2><span class="muted">Grand total: <b>${money(total)}</b></span></div>
+  ${blocks||'<div class="muted">No expenses added for this month yet.</div>'}`;
+}
+async function addExpense(){
+  let vertical=document.getElementById("exVert").value; if(vertical==="__company__")vertical="";
+  const category=document.getElementById("exCat").value.trim();
+  const amount=Number(document.getElementById("exAmt").value)||0, note=document.getElementById("exNote").value.trim();
+  if(!amount){alert("Enter an amount.");return;}
+  await api("POST","/api/expenses",{month,vertical,category,amount,note});
+  renderExpenses();
+}
+async function delExpense(id){
+  if(!confirm("Remove this expense?"))return;
+  await api("DELETE","/api/expenses/"+id);
+  renderExpenses();
+}
+/* ---- Salary CSV import (company-wide overhead) ---- */
+function parseCSV(text){
+  const rows=[]; let cur="",row=[],inq=false; text=String(text||"").replace(/\r/g,"");
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(inq){ if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else inq=false; } else cur+=ch; }
+    else { if(ch==='"')inq=true; else if(ch===',' ){row.push(cur);cur="";} else if(ch==='\n'){row.push(cur);rows.push(row);row=[];cur="";} else cur+=ch; } }
+  if(cur!==""||row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(c=>String(c).trim()!==""));
+}
+let impData=null;
+function impAmount(v){ return Number(String(v==null?"":v).replace(/[^0-9.\-]/g,""))||0; }
+function onSalaryFile(ev){
+  const f=ev.target.files&&ev.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{ const rows=parseCSV(rd.result); if(rows.length<2){alert("CSV me data nahi mila.");return;}
+    impData={headers:rows[0], rows:rows.slice(1)};
+    const sel=document.getElementById("impCol");
+    sel.innerHTML=impData.headers.map((h,i)=>`<option value="${i}">${esc(h||("Column "+(i+1)))}</option>`).join("");
+    let guess=impData.headers.findIndex(h=>/salary|amount|ctc|\bpay\b|\bnet\b|total|wage|paid/i.test(h||"")); if(guess<0)guess=impData.headers.length-1;
+    sel.value=String(guess); document.getElementById("impCat").value="Salaries"; impRecalc();
+    document.getElementById("importModal").classList.add("show"); };
+  rd.readAsText(f); ev.target.value="";
+}
+function impRecalc(){
+  if(!impData)return; const col=Number(document.getElementById("impCol").value)||0;
+  let sum=0,cnt=0; impData.rows.forEach(r=>{ const a=impAmount(r[col]); if(a){sum+=a;cnt++;} });
+  impData.sum=Math.round(sum*100)/100; impData.cnt=cnt;
+  document.getElementById("impPreview").innerHTML=`Detected <b>${cnt}</b> rows with an amount · Total: <b>${money(impData.sum)}</b>`;
+}
+async function confirmImport(){
+  if(!impData||!impData.sum){alert("Total 0 hai — sahi column chuno.");return;}
+  const cat=document.getElementById("impCat").value.trim()||"Salaries";
+  await api("POST","/api/expenses",{month,vertical:"",category:cat,amount:impData.sum,note:`Imported from CSV — ${impData.cnt} rows`});
+  closeModal("importModal"); impData=null; renderExpenses();
+}
+
+/* ============ Verticals ============ */
+async function renderVerticals(){
+  const el=document.getElementById("view-verticals");el.innerHTML=`<div class="muted">Loading…</div>`;
+  const approved=await (await api("GET","/api/verticals")).json();
+  try{ subcats=await (await api("GET","/api/subcategories")).json(); }catch(e){ subcats=[]; } if(!Array.isArray(subcats))subcats=[];
+  let pending=[]; if(me.role==="admin"){ try{ pending=await (await api("GET","/api/verticals/pending")).json(); }catch(e){} }
+  const addV=`<div class="card" style="max-width:540px;margin-bottom:14px"><div class="field" style="margin:0"><label>Add a vertical</label>
+    <div class="row"><input id="nvName" placeholder="e.g. Sweepstakes" style="flex:1"><button class="btn primary" onclick="proposeVertical()">Add</button></div></div></div>`;
+  const vOpts=approved.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
+  const addS=`<div class="card" style="max-width:540px;margin-bottom:16px"><div class="field" style="margin:0"><label>Add a sub-vertical (inside a vertical)</label>
+    <div class="row"><select id="nsVert" style="flex:0 0 160px">${vOpts||'<option value="">— no vertical —</option>'}</select><input id="nsName" placeholder="e.g. Facebook" style="flex:1"><button class="btn primary" onclick="addSubvertical()">Add</button></div></div></div>`;
+  const subByVert={}; subcats.forEach(s=>{ (subByVert[s.vertical]=subByVert[s.vertical]||[]).push(s); });
+  const subList=approved.map(v=>{ const list=subByVert[v]||[]; if(!list.length) return "";
+    return `<div style="margin-bottom:12px"><b>${esc(v)}</b> <span class="muted">— sub-verticals</span><div style="margin-top:6px">${list.map(s=>`<span class="pill a" style="display:inline-block;margin:0 8px 8px 0;padding:6px 10px 6px 12px">${esc(s.name)}<span onclick="delSubvertical(${s.id})" title="Remove" style="cursor:pointer;color:var(--red);font-weight:800;margin-left:8px">✕</span></span>`).join("")}</div></div>`;
+  }).join("");
+  el.innerHTML=`<h2 class="sec" style="margin-top:0">Verticals</h2>${addV}${addS}
+  ${pending.length?`<h2 class="sec">Pending your approval (${pending.length})</h2>
+    <table><thead><tr><th>Vertical</th><th>Requested by</th><th></th></tr></thead><tbody>
+    ${pending.map(v=>`<tr><td><b>${esc(v.name)}</b></td><td class="muted">${esc(v.requested_by_name||"")}</td>
+      <td class="right" style="white-space:nowrap"><button class="btn good sm" onclick="approveVertical('${encodeURIComponent(v.name)}')">Approve</button>
+      <button class="btn danger sm" onclick="rejectVertical('${encodeURIComponent(v.name)}')">Reject</button></td></tr>`).join("")}</tbody></table>`:""}
+  <h2 class="sec">Approved verticals (${approved.length})</h2>
+  <div>${approved.length?approved.map(v=>`<span class="pill n" style="display:inline-block;margin:0 8px 8px 0;padding:6px 12px">${esc(v)}${me.role==="admin"?`<span onclick="delVertical('${encodeURIComponent(v)}')" title="Remove" style="cursor:pointer;color:var(--red);font-weight:800;margin-left:8px">✕</span>`:""}</span>`).join(""):'<span class="muted">None yet.</span>'}</div>
+  <h2 class="sec">Sub-verticals</h2>
+  <div>${subList||'<span class="muted">No sub-verticals yet. Add one above.</span>'}</div>`;
+}
+async function proposeVertical(){
+  const name=document.getElementById("nvName").value.trim(); if(!name)return;
+  const r=await api("POST","/api/verticals",{name});
+  if(r.status===409){alert("This vertical already exists.");return;}
+  await loadVerticals(); renderVerticals(); refreshApprovalBadge();
+}
+async function addSubvertical(){
+  const vertical=(document.getElementById("nsVert").value||"").trim(), name=document.getElementById("nsName").value.trim();
+  if(!name)return; if(!vertical){alert("Choose a vertical first.");return;}
+  const r=await api("POST","/api/subcategories",{name,vertical});
+  if(r.status===409){alert("This sub-vertical already exists.");return;}
+  try{ subcats=await (await api("GET","/api/subcategories")).json(); }catch(e){}
+  renderVerticals();
+}
+async function delSubvertical(id){
+  if(!confirm("Remove this sub-vertical?"))return;
+  await api("DELETE","/api/subcategories/"+id);
+  try{ subcats=await (await api("GET","/api/subcategories")).json(); }catch(e){}
+  renderVerticals();
+}
+async function delVertical(n){
+  if(!confirm("Remove this vertical? (members' existing data stays as is)"))return;
+  await api("DELETE","/api/verticals/"+n);
+  await loadVerticals(); renderVerticals();
+}
+
+/* ============ Goal modal ============ */
+function openGoalModal(){
+  document.getElementById("goalModalTitle").textContent="Goals — "+monthLabel(month)+" · "+subjectLabel();
+  gSpend.value=data.goalSpend||"";gRev.value=data.goalRevenue||"";gProfit.value=data.goalProfit||"";gWeeks.value=data.weeks||4;
+  const st=data.goalStatus||"draft",line=document.getElementById("goalStatusLine");
+  if(st==="rejected")line.innerHTML=`<div class="hint" style="border-color:#40272b;color:var(--red);margin-bottom:12px">Rejected.${data.goalRemark?` Remark: <b>${esc(data.goalRemark)}</b>`:""}</div>`;
+  else if(st==="pending_leader"||st==="pending_admin")line.innerHTML=`<div class="hint" style="margin-bottom:12px">Pending approval. Editing resubmits.</div>`;
+  else line.innerHTML="";
+  document.getElementById("goalSaveBtn").textContent = (me.role==="member")?"Submit for approval":"Save goals";
+  document.getElementById("gFinRow").style.display = (showRev()||showProf())?"":"none";
+  document.getElementById("goalModal").classList.add("show");
+}
+async function saveGoals(){
+  const body={goalSpend:Number(gSpend.value)||0,goalRevenue:Number(gRev.value)||0,goalProfit:Number(gProfit.value)||0,weeks:Number(gWeeks.value)||4};
+  const r=await api("POST",`/api/months/${viewUser}/${month}/goals`+mvq(),body);
+  if(r.status===423){alert("Month is locked.");return;}
+  await loadData();closeModal("goalModal");render();refreshApprovalBadge();
+}
+/* ============ Password modal ============ */
+function openPwdModal(){document.getElementById("pwdErr").textContent="";pwCur.value="";pwNew.value="";document.getElementById("pwdModal").classList.add("show");}
+async function changePwd(){const err=document.getElementById("pwdErr");const r=await api("POST","/api/me/password",{current:pwCur.value,next:pwNew.value});
+  if(r.ok){closeModal("pwdModal");alert("Password changed.");}else{const j=await r.json().catch(()=>({}));err.textContent=j.error==="wrong_current"?"Current password wrong.":j.error==="too_short"?"New password too short.":"Failed.";}}
+function closeModal(id){document.getElementById(id).classList.remove("show");}
+document.querySelectorAll(".modal-bg").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show");}));
+
+boot();
+</script>
+</body>
+</html>
