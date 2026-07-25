@@ -407,11 +407,12 @@ function myVerts(){ return (me.vlist&&me.vlist.length) ? me.vlist : (me.vertical
 function myHasSubs(){ return subcats.some(s=> myVerts().includes(s.vertical)); }
 function mvq(){ return "?vertical="+encodeURIComponent(monthVertical()); }
 async function loadData(){
+  const isEditable = (me.role === "member") || (Number(viewUser) !== me.id) || (mgrMode === "own");
   // manager/leader viewing self: use the team aggregate in Team mode OR whenever "All verticals" is selected (own data is per-vertical, so "all" = the combined team view)
   if((me.role==="manager"||me.role==="leader") && Number(viewUser)===me.id && (mgrMode==="team" || !verticalFilter)){
     // Team combined = accumulated team data for the selected vertical + sub-category (read-only)
     data=await (await api("GET",`/api/aggregate/${month}?vertical=${encodeURIComponent(verticalFilter||"")}&subcategory=${encodeURIComponent(subcatFilter||"")}`)).json();
-  } else if(verticalFilter && !subcatFilter && subcats.some(s=>s.vertical===verticalFilter)){
+  } else if(verticalFilter && !subcatFilter && subcats.some(s=>s.vertical===verticalFilter) && !isEditable){
     // Parent vertical that HAS sub-verticals selected (no specific sub): the real data lives in the
     // 'Parent::Sub' buckets, so show a read-only roll-up of them instead of the empty parent bucket.
     data=await (await api("GET",`/api/months/${viewUser}/${month}/rollup?vertical=${encodeURIComponent(verticalFilter)}`)).json();
@@ -559,14 +560,7 @@ function vertHasSubs(v){ return !!v && subcats.some(s=>s.vertical===v); }
 function renderWeekly(){
   const c=computeMonth(data), sr=showRev(), sp=showProf();
   if(data.aggregate){ return renderWeeklyAggregate(c,sr,sp); }
-  // if the selected vertical has sub-verticals, data must go into a sub-vertical, not the main vertical
-  if(verticalFilter && !subcatFilter && vertHasSubs(verticalFilter)){
-    const subs=subcats.filter(s=>s.vertical===verticalFilter);
-    document.getElementById("view-weekly").innerHTML=`<div class="hint" style="border-color:#fde68a;background:#fffbeb">📂 <b>${esc(verticalFilter)}</b> has sub-verticals — data can't be entered on the vertical directly. Pick a <b>sub-vertical</b> below (or from the Vertical dropdown above) to enter data. Company View shows the vertical total (all its sub-verticals combined).</div>
-    <div class="card" style="max-width:560px"><div class="field" style="margin:0"><label>Sub-verticals of ${esc(verticalFilter)}</label>
-    <div style="margin-top:6px">${subs.map(s=>`<button class="btn primary sm" style="margin:0 8px 8px 0" onclick="setVerticalFilter('${esc(verticalFilter)}::${esc(s.name)}')">↳ ${esc(s.name)}</button>`).join("")}</div></div></div>`;
-    return;
-  }
+  // Allow entering data on the main vertical directly even if it has sub-verticals
   const monthLocked=data.locked && me.role!=="admin";
   const memberLock = me.role==="member";  // members' saved days lock until admin approves an edit
   const committed=new Set(data.committed||[]); const edits=data.edits||{};
