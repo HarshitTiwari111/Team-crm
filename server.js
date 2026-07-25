@@ -633,8 +633,10 @@ router.get("/api/months/:userId/:month", auth, (req, res) => {
 // Read-only roll-up of a parent vertical that has sub-verticals: sum the parent bucket + every 'Parent::*'
 // sub-bucket into one combined view, so selecting the parent shows the real numbers (not a scary zero).
 function subVerticalRollup(userId, month, parent) {
-  const rows = db.prepare("SELECT * FROM months WHERE user_id=? AND month=? AND (vertical=? OR vertical LIKE ?)")
-    .all(Number(userId), month, parent, parent + "::%");
+  const user = getUser(userId);
+  const includeEmpty = user && primaryVertical(user) === parent;
+  const rows = db.prepare("SELECT * FROM months WHERE user_id=? AND month=? AND (vertical=? OR vertical LIKE ? OR (vertical='' AND ?))")
+    .all(Number(userId), month, parent, parent + "::%", includeEmpty ? 1 : 0);
   const dim = daysInMonthOf(month);
   const days = Array.from({ length: dim }, () => ({ spend: null, revenue: null, profit: null, reason: "", note: "" }));
   let goalSpend = 0, goalRevenue = 0, goalProfit = 0; const subs = new Set();
