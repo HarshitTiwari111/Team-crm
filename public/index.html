@@ -332,6 +332,7 @@ function fillTeamSel(){
   const sel=document.getElementById("teamSel");
   let opts=selectable;
   if(verticalFilter) opts=selectable.filter(u=>(u.vertical||"")===verticalFilter || Number(u.id)===Number(viewUser));
+  if(subcatFilter) opts=opts.filter(u=>(u.subcategory||"")===subcatFilter || Number(u.id)===Number(viewUser));
   sel.innerHTML=opts.map(u=>`<option value="${u.id}">${esc(u.name)}${u.vertical?" — "+esc(u.vertical):""}${u.role==="leader"?" (leader)":u.role==="manager"?" (manager)":""}</option>`).join("");
   sel.value=viewUser;
 }
@@ -345,11 +346,15 @@ function vertSelOptions(verts,includeAll){
 }
 function fillVertSel(){
   const s=document.getElementById("vertSel"); if(!s)return;
-  // managers/leaders oversee a whole team across verticals -> show ALL approved verticals (+subs) so they can filter the team by any of them
-  if(me.role==="manager"||me.role==="leader"){ s.innerHTML=vertSelOptions(verticalOptions,true); }
-  else if(me.role==="member"){
+  if(me.role==="manager"){ s.innerHTML=vertSelOptions(verticalOptions,true); }
+  else if(me.role==="leader"||me.role==="member"){
     const verts=myVerts();
-    if(verts.length>=2 || (verts.length && myHasSubs())){ if(!verticalFilter)verticalFilter=verts[0]; s.innerHTML=vertSelOptions(verts,false); }
+    if(verts.length){
+      if(!verticalFilter || !verts.includes(verticalFilter)) {
+        verticalFilter=verts[0];
+      }
+      s.innerHTML=vertSelOptions(verts,false);
+    }
     else s.innerHTML=vertSelOptions(verticalOptions,true);
   }
   else s.innerHTML=vertSelOptions(verticalOptions,true);
@@ -444,7 +449,7 @@ async function setMgrMode(m){ await flushSave(); mgrMode=m; const s=document.get
 function updateMgrModeVisibility(){ const w=document.getElementById("mgrModeWrap"); if(w) w.style.display=((me.role==="manager"||me.role==="leader") && Number(viewUser)===me.id)?"":"none"; }
 async function setViewUser(v){await flushSave();viewUser=Number(v);
   // reset the vertical/sub-vertical filter so a stale "V::sub" from the previous person doesn't read an empty/wrong bucket (was BUG-21/24)
-  verticalFilter="";subcatFilter="";const vsl=document.getElementById("vertSel");if(vsl)vsl.value="";
+  verticalFilter="";subcatFilter="";fillVertSel();const vsl=document.getElementById("vertSel");if(vsl)vsl.value=subcatFilter?verticalFilter+"::"+subcatFilter:verticalFilter;
   updateMgrModeVisibility();fillTeamSel();await loadData();render();}
 async function setMonth(v){await flushSave();month=v;document.getElementById("monthSel").value=v;await loadData();render();}
 async function clearMonth(){
@@ -586,7 +591,7 @@ function renderWeekly(){
         return `<tr>
         <td>${dLabel(month,day)} <span class="muted" style="font-size:10px">${dWeekday(month,day)}</span>${editTag}${clearX}</td>
         <td><input type="number" value="${d.spend??""}" ${dis} oninput="setDay(${idx},'spend',this.value)"></td>
-        ${sr?`<td><input type="number" value="${d.revenue??""}" ${dis} oninput="setDay(${idx},'revenue',this.value)"></td>`:""}
+        ${sr?`<td><input type="number" value="${d.revenue??""}" ${(dis || me.role==="member")?"disabled":""} oninput="setDay(${idx},'revenue',this.value)"></td>`:""}
         ${sp?`<td><input type="number" value="${d.profit??""}" id="pf_${idx}" readonly tabindex="-1" title="Auto = revenue − spend" style="background:var(--panel2);color:var(--muted)"></td>`:""}
         <td><select ${dis} onchange="setDay(${idx},'reason',this.value)"><option value="">—</option>${REASONS.map(r=>`<option ${d.reason===r?"selected":""}>${r}</option>`).join("")}</select></td>
         <td><input type="text" value="${esc(d.note)}" ${dis} oninput="setDay(${idx},'note',this.value)"></td></tr>`;}).join("")}
@@ -620,6 +625,7 @@ async function requestEdit(idx){
   if(r.ok){ await loadData(); render(); alert("Edit request sent — you can edit once your manager or admin approves."); }
 }
 function setDay(idx,f,v){
+  if(me.role==="member" && f==="revenue") return;
   if(!data.days[idx]) data.days[idx]=newDay();
   data.days[idx][f]=(f==="note"||f==="reason")?v:(v===""?null:Number(v));
   if(f==="spend"||f==="revenue"){ // profit auto = revenue − spend (only when revenue is tracked)
@@ -672,6 +678,7 @@ async function renderOverview(){
   const rows=await (await api("GET","/api/overview/"+month)).json();
   let items=rows.map(r=>{const c=computeMonth(r.data);return{user:r.user,data:r.data,c,st:teamStatus(c,r.data)};});
   if(verticalFilter) items=items.filter(i=>(i.user.vertical||"")===verticalFilter);
+  if(subcatFilter) items=items.filter(i=>(i.user.subcategory||"")===subcatFilter);
   items.sort((a,b)=>a.st.rank-b.st.rank||a.user.name.localeCompare(b.user.name));
   if(!items.length){el.innerHTML=`<div class="empty"><h3>No teams${verticalFilter?" in "+esc(verticalFilter):""}</h3><p>${me.role==="admin"?'Add accounts from the <b>Users</b> tab.':'You have no team members yet.'}</p></div>`;return;}
   const cnt=r=>items.filter(i=>i.st.rank===r).length;
@@ -689,7 +696,7 @@ function overviewCard(i){const c=i.c,w=isNaN(c.revAch)?0:Math.min(c.revAch,100),
     <div class="sub" style="margin-top:8px">Spend ${money(c.spend)}${i.data.goalSpend?` / ${money(i.data.goalSpend)}`:""} · ${c.daysFilled||0}/${c.daysInMonth||i.data.weeks} days</div></div>`;}
 async function jumpUser(id){ await flushSave();  // persist any pending debounced edit BEFORE switching context, else it's lost (was BUG-29)
   if(!selectable.find(u=>u.id===id))selectable.push({id,name:"User "+id}); viewUser=Number(id);
-  verticalFilter="";subcatFilter="";const vsl=document.getElementById("vertSel");if(vsl)vsl.value="";  // clear stale filter (was BUG-21/24)
+  verticalFilter="";subcatFilter="";fillVertSel();const vsl=document.getElementById("vertSel");if(vsl)vsl.value=subcatFilter?verticalFilter+"::"+subcatFilter:verticalFilter;  // clear stale filter (was BUG-21/24)
   fillTeamSel();await loadData();setTab("dash"); }
 
 /* ============ Approvals ============ */
@@ -1210,7 +1217,11 @@ async function confirmImport(){
 /* ============ Verticals ============ */
 async function renderVerticals(){
   const el=document.getElementById("view-verticals");el.innerHTML=`<div class="muted">Loading…</div>`;
-  const approved=await (await api("GET","/api/verticals")).json();
+  let approved=await (await api("GET","/api/verticals")).json();
+  if(me.role==="leader"||me.role==="member"){
+    const allowed = myVerts();
+    approved = approved.filter(v => allowed.includes(v));
+  }
   try{ subcats=await (await api("GET","/api/subcategories")).json(); }catch(e){ subcats=[]; } if(!Array.isArray(subcats))subcats=[];
   let pending=[]; if(me.role==="admin"){ try{ pending=await (await api("GET","/api/verticals/pending")).json(); }catch(e){} }
   const addV=`<div class="card" style="max-width:540px;margin-bottom:14px"><div class="field" style="margin:0"><label>Add a vertical</label>

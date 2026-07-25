@@ -584,6 +584,47 @@ router.get("/api/months/:userId/:month", auth, (req, res) => {
   const v = req.query.vertical || "";
   const r = getMonthRow(req.params.userId, req.params.month, v);
   const obj = r ? rowToObj(r) : emptyMonth(req.params.userId, req.params.month, v);
+  
+  // Dynamically accumulate team spend for leader/manager's own dashboard view
+  if (Number(req.params.userId) === req.user.id && (req.user.role === "leader" || req.user.role === "manager")) {
+    const isLeader = req.user.role === "leader";
+    const memberIds = isLeader 
+      ? teamMemberIds(req.user.id) 
+      : subtreeIds(req.user).filter(id => id !== req.user.id);
+    
+    if (memberIds.length) {
+      const dim = daysInMonthOf(req.params.month);
+      const teamSpend = Array(dim).fill(0);
+      const teamHasData = Array(dim).fill(false);
+      
+      memberIds.forEach(mId => {
+        const mUser = getUser(mId);
+        if (!mUser) return;
+        const bucket = canonicalBucket(mUser, v);
+        const mRow = getMonthRow(mId, req.params.month, bucket);
+        if (mRow) {
+          const mDays = safeParse(mRow.days_json);
+          mDays.forEach((d, i) => {
+            if (i < dim && d && d.spend !== null && d.spend !== "") {
+              teamSpend[i] += Number(d.spend) || 0;
+              teamHasData[i] = true;
+            }
+          });
+        }
+      });
+      
+      if (!Array.isArray(obj.days)) obj.days = [];
+      while (obj.days.length < dim) obj.days.push({ spend: null, revenue: null, profit: null, reason: "", note: "" });
+      
+      obj.days.forEach((d, i) => {
+        if (teamHasData[i]) {
+          d.spend = round2(teamSpend[i]);
+          d.profit = (d.revenue !== null && d.revenue !== "") ? round2((Number(d.revenue) || 0) - d.spend) : null;
+        }
+      });
+    }
+  }
+
   // per-day edit-request status (day -> pending|approved) for this user+month+vertical
   const reqs = db.prepare("SELECT day,status FROM edit_requests WHERE user_id=? AND month=? AND vertical=? AND status!='used'").all(req.params.userId, req.params.month, v);
   obj.edits = {}; reqs.forEach(x => obj.edits[x.day] = x.status);
@@ -622,7 +663,25 @@ router.put("/api/months/:userId/:month", auth, (req, res) => {
   if (row && row.locked && req.user.role !== "admin") return res.status(423).json({ error: "locked" });
   const b = req.body || {};
   ensureMonthRow(req.params.userId, req.params.month, v);
-  const days = b.days || [];
+  let days = b.days || [];
+  
+  // Enforce that members cannot add/edit revenue (keep existing database value for revenue)
+  if (req.user.role === "member") {
+    const existingDays = row ? safeParse(row.days_json) : [];
+    days = days.map((d, i) => {
+      if (!d) return d;
+      const existingDay = existingDays[i] || {};
+      const rev = existingDay.revenue !== undefined && existingDay.revenue !== null && existingDay.revenue !== "" ? existingDay.revenue : null;
+      const spend = d.spend !== undefined && d.spend !== null && d.spend !== "" ? d.spend : null;
+      const profit = (spend !== null || rev !== null) ? round2((Number(rev) || 0) - (Number(spend) || 0)) : null;
+      return {
+        ...d,
+        revenue: rev,
+        profit: profit
+      };
+    });
+  }
+
   // member edit-lock: once a day with data is saved, it is committed (locked). Approved edit requests unlock a day for one save, then re-lock & are consumed.
   let committed = safeParse(row && row.committed_json);
   if (req.user.role === "member" && req.user.id === Number(req.params.userId)) {
